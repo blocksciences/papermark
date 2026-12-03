@@ -349,36 +349,9 @@ export async function manageRoomAccess(
         linkId: data.linkId,
         customMessage: data.customMessage,
       });
-      const sent = await atomic(async (tx) => {
-        const row = await tx.viewerInvitation.update({
-          where: { id: invitation.id },
-          data: { status: "SENT", sentAt: new Date() },
-        });
-        if (data.groupId)
-          await tx.viewerGroupMembership.upsert({
-            where: {
-              viewerId_groupId: { viewerId: viewer.id, groupId: data.groupId },
-            },
-            create: { viewerId: viewer.id, groupId: data.groupId },
-            update: {},
-          });
-        const link = await tx.link.findUniqueOrThrow({
-          where: { id: data.linkId },
-        });
-        await tx.link.update({
-          where: { id: link.id },
-          data: {
-            emailProtected: true,
-            emailAuthenticated: true,
-            denyList: link.denyList.filter(
-              (entry) => entry.toLowerCase() !== data.email,
-            ),
-            ...(data.groupId &&
-              !link.permissionGroupId && { allowDownload: true }),
-          },
-        });
-        return row;
-      });
+      const sent = await atomic((tx) =>
+        finalizeRoomInvitation(tx, invitation.id),
+      );
       return { invitation: sent, ...delivery };
     } catch (error) {
       await prisma.viewerInvitation.updateMany({
@@ -423,4 +396,53 @@ export async function manageRoomAccess(
     });
   }
   throw new RoomAccessError(405, "Unsupported access-control operation.");
+}
+
+export async function finalizeRoomInvitation(
+  tx: Prisma.TransactionClient,
+  invitationId: string,
+) {
+  const invitation = await tx.viewerInvitation.findUniqueOrThrow({
+    where: { id: invitationId },
+    include: { viewer: true, link: true, group: true },
+  });
+  if (
+    !invitation.link.teamId ||
+    invitation.viewer.teamId !== invitation.link.teamId ||
+    (invitation.group &&
+      (invitation.group.teamId !== invitation.link.teamId ||
+        invitation.group.dataroomId !== invitation.link.dataroomId))
+  )
+    throw new RoomAccessError(404, "Invitation not found.");
+  const row = await tx.viewerInvitation.update({
+    where: { id: invitationId },
+    data: { status: "SENT", sentAt: new Date() },
+  });
+  if (invitation.groupId)
+    await tx.viewerGroupMembership.upsert({
+      where: {
+        viewerId_groupId: {
+          viewerId: invitation.viewerId,
+          groupId: invitation.groupId,
+        },
+      },
+      create: { viewerId: invitation.viewerId, groupId: invitation.groupId },
+      update: {},
+    });
+  const link = await tx.link.findUniqueOrThrow({
+    where: { id: invitation.linkId },
+  });
+  await tx.link.update({
+    where: { id: link.id },
+    data: {
+      emailProtected: true,
+      emailAuthenticated: true,
+      denyList: link.denyList.filter(
+        (entry) => entry.toLowerCase() !== invitation.viewer.email,
+      ),
+      ...(invitation.groupId &&
+        !link.permissionGroupId && { allowDownload: true }),
+    },
+  });
+  return row;
 }

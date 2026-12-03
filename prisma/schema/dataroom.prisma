@@ -1,4 +1,6 @@
 model Dataroom {
+  integrationBindings RoomIntegrationBinding[]
+  @@unique([id, teamId])
   id           String             @id @default(cuid())
   pId          String             @unique // This is the generated public ID for the dataroom dr_1234
   name         String
@@ -323,6 +325,8 @@ model DataroomBrand {
 }
 
 model ViewerGroup {
+  integrationDefaults RoomIntegrationBinding[] @relation("RoomIntegrationDefaultGroup")
+  integrationInvites RoomIntegrationInvite[]
   id             String                      @id @default(cuid())
   name           String
   members        ViewerGroupMembership[]

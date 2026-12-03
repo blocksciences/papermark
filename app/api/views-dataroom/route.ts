@@ -27,6 +27,8 @@ import {
   notifyDocumentView,
 } from "@/lib/integrations/slack/events";
 import prisma from "@/lib/prisma";
+// data-room fork: commit integration first-visit events atomically with verified room Views.
+import { createAuditedView } from "@/lib/rooms/integration/events";
 // data-room fork: reuse core OTP/session flow with live room entry and file ACL checks.
 import { RoomAccessError, assertRoomEntry, assertVerifiedRoomFileAccess } from "@/lib/rooms/access";
 // data-room fork: defer legacy NDA until core identity is verified and serve stamped bytes.
@@ -921,9 +923,9 @@ export async function POST(request: NextRequest) {
         if (!isPreview) {
           if (!dataroomSession) {
             console.time("create-view");
-            newDataroomView = await prisma.view.create({
+            // data-room fork: persist the verified entry and its integration outbox event together.
+            newDataroomView = await createAuditedView({
               data: { ...viewFields, viewType: "DATAROOM_VIEW" },
-              select: { id: true },
             });
 
             if (verifiedAgreementResponse) {

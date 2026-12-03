@@ -133,3 +133,21 @@ NODE_USE_ENV_PROXY=1 P4_REAL_MAIL=1 P4_RECIPIENT_A=<authorized inbox> P4_RECIPIE
 ```
 
 P4 adds only room-module files and edits: no new core seam, enterprise implementation, dependency, schema change, or migration. Page capture is deferred to a separate phase. P5 is not started.
+
+## P5 DDAT integration
+
+The dedicated bearer-authenticated surface is `/api/rooms/integration/v1`, with the complete request, response, idempotency, read-back and signed-event contract in [INTEGRATION.md](INTEGRATION.md). It derives company/Team identity from an integration-only credential and exposes only rooms created with a durable issuance binding. Same-Team UI rooms remain outside that boundary. The three partition mappings are operator-provisioned and immutable; there is no room move/adopt endpoint. Document and folder management remains in the existing team UI.
+
+The owner-approved `20261203190000_add_room_integration` migration adds six integration-specific tables plus Dataroom's composite ownership key. It provides credential hashes, issuance and per-email invitation idempotency, an atomic outbox and inspectable delivery attempts. The prior P5 preflight proposal is approved; no configuration JSON or unrelated source fields are used as an outbox. Existing P2 invitation delivery/finalization and P4 `roomAnalytics` are reused. Ambiguous provider sends retain their original frozen request/key; after a conservative 23-hour reuse window they require reconciliation rather than an automatic re-invite.
+
+Atomic event hooks cover verified room entry, completed fork agreement, all three supported single-document download paths, and private visitor questions. Exactly four event types are emitted: room.first_visit, agreement.completed, document.downloaded, question.asked. Webhooks contain identifiers/facts only. The durable worker uses row locks with SKIP LOCKED and expiring leases, verifies ownership and payload hashes before sending, signs exact stored bytes, and records retries/final failures. Follow the contract's operator commands and run a supervised worker; waitUntil is not a delivery queue. Legacy repeated mark-in-place downloads can produce separate outbound facts while P4 totals retain their original recorded-row semantics.
+
+P5 acceptance is a fork-side test with a DDAT stand-in, never an end-to-end DDAT claim:
+
+```sh
+P5_MIGRATION_RESULTS=/tmp/p5-migration node --env-file=.env.local lib/rooms/tests/p5-migration.cjs
+node --test lib/rooms/tests/integration-security.test.cjs
+NODE_USE_ENV_PROXY=1 P5_REAL_MAIL=1 P5_RECIPIENT_A=<authorized inbox> P5_RECIPIENT_B=<second authorized inbox> P5_RESULTS_DIR=/tmp/p5-results node --env-file=.env.local lib/rooms/tests/p5-smoke.cjs
+```
+
+The real-mail scenario needs an isolated database with no production partition registry. It creates and cleans all three partition fixtures, uses real P2 mail and verification, compares read-back to P4 and raw SQL, and checks actual signed loopback HTTP deliveries including a forced 500 and the normal retry deadline. Existing P0–P4 sources remain unchanged. Core event-write seams are limited to the existing verified-entry route and two legacy single-document download routes; every edit is marked `// data-room fork:`. No page capture, external platform code, dependency, lockfile or saved environment change is included.

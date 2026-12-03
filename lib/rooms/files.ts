@@ -7,6 +7,7 @@ import { WatermarkConfigSchema } from "@/lib/types";
 
 import { assertRoomFileAccess } from "./access";
 import { RoomAccessError } from "./errors";
+import { createAuditedView } from "./integration/events";
 import { assertRoomAvailable, protectionLink } from "./protections";
 import { stampRoomFile } from "./watermark";
 
@@ -136,7 +137,7 @@ export async function serveProtectedFile(
     if (action === "download") {
       // P4: ordinary audit rows begin here; no historical protected downloads are inferred.
       try {
-        await prisma.view.create({
+        await createAuditedView({
           data: {
             viewType: "DOCUMENT_VIEW",
             linkId: link.id,

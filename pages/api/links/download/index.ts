@@ -7,6 +7,8 @@ import { verifyLinkSessionInPagesRouter } from "@/lib/auth/link-session";
 import { getFile } from "@/lib/files/get-file";
 import { notifyDocumentDownload } from "@/lib/integrations/slack/events";
 import prisma from "@/lib/prisma";
+// data-room fork: capture each recorded legacy download in the same transaction.
+import { markAuditedDownload } from "@/lib/rooms/integration/events";
 // data-room fork: enforce live per-item download permission on legacy delivery routes.
 import { RoomAccessError, assertRoomFileAccess } from "@/lib/rooms/access";
 // data-room fork: issue an authenticated stamped-file URL instead of an original URL.
@@ -171,10 +173,8 @@ export default async function handle(
       }
 
       // update the view with the downloadedAt timestamp
-      await prisma.view.update({
-        where: { id: viewId },
-        data: { downloadedAt: new Date() },
-      });
+      // data-room fork: preserve mark-in-place semantics and atomically persist the download event.
+      await markAuditedDownload(viewId);
 
       if (view.document?.teamId) {
         try {

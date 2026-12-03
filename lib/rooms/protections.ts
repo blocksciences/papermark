@@ -2,6 +2,7 @@ import type { DataroomSession } from "@/lib/auth/dataroom-auth";
 import prisma from "@/lib/prisma";
 
 import { RoomAccessError } from "./errors";
+import { captureAgreement } from "./integration/events";
 
 export async function protectionLink(linkId: string) {
   return prisma.link.findUnique({
@@ -116,7 +117,7 @@ export async function acceptRoomAgreement(
         viewId = evidence.id;
       }
       const now = new Date();
-      return tx.agreementResponse.create({
+      const response = await tx.agreementResponse.create({
         data: {
           agreementId,
           linkId,
@@ -129,6 +130,8 @@ export async function acceptRoomAgreement(
         },
         select: { id: true },
       });
+      await captureAgreement(tx, response.id);
+      return response;
     },
     { isolationLevel: "Serializable" },
   );

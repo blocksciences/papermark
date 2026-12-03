@@ -131,12 +131,18 @@ export async function sendRoomInvitation(input: {
   roomName: string;
   linkId: string;
   customMessage?: string;
+  frozenDelivery?: { from: string; url: string; subject: string };
 }) {
   const sender = await verifiedRoomSender();
+  if (input.frozenDelivery && input.frozenDelivery.from !== sender.from)
+    throw new Error(
+      "The frozen invitation sender changed; reconcile before retrying.",
+    );
   const origin = process.env.NEXT_PUBLIC_BASE_URL;
   if (!origin) throw new Error("NEXT_PUBLIC_BASE_URL is not configured.");
   const url = new URL(
-    "/view/rooms/" + encodeURIComponent(input.linkId),
+    input.frozenDelivery?.url ??
+      "/view/rooms/" + encodeURIComponent(input.linkId),
     origin,
   );
   if (!["http:", "https:"].includes(url.protocol))
@@ -145,7 +151,8 @@ export async function sendRoomInvitation(input: {
     sendEmail({
       to: input.email,
       from: sender.from,
-      subject: "Invitation to " + input.roomName,
+      subject:
+        input.frozenDelivery?.subject ?? "Invitation to " + input.roomName,
       react: (
         <RoomInvitationEmail
           roomName={input.roomName}

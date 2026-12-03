@@ -11,6 +11,7 @@ import type {
   TeamRoomQuestion,
 } from "./collaboration-types";
 import { RoomAccessError } from "./errors";
+import { captureQuestion } from "./integration/events";
 import { queueConversationEvent } from "./question-notifications";
 import { type RoomVisitorContext, visibleAssignments } from "./visitor-access";
 
@@ -332,6 +333,7 @@ export async function visitorQuestions(
         },
         include: { messages: { select: { id: true } } },
       });
+      await captureQuestion(tx, question.id);
       return {
         questionId: question.id,
         conversationId: conversation.id,

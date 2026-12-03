@@ -22,6 +22,7 @@ import {
 import { roomAnalytics } from "./analytics";
 import { manageFaq, publishQuestionFaq, visitorFaqs } from "./faqs";
 import { serveProtectedFile } from "./files";
+import { handleIntegration } from "./integration/api";
 import { queueRoomEvent } from "./notifications";
 import { manageProtections } from "./protection-management";
 import {
@@ -613,6 +614,8 @@ async function manage(request: NextRequest, path: string[], userId: string) {
 }
 
 export async function handleRoomRequest(request: NextRequest, path: string[]) {
+  if (path[0] === "integration" && path[1] === "v1")
+    return handleIntegration(request, path.slice(2));
   try {
     if (
       path.length === 2 &&

@@ -7,6 +7,8 @@ import { getDataroomSessionByLinkIdInPagesRouter } from "@/lib/auth/dataroom-aut
 import { getFile } from "@/lib/files/get-file";
 import { notifyDocumentDownload } from "@/lib/integrations/slack/events";
 import prisma from "@/lib/prisma";
+// data-room fork: ordinary download audit and partition event commit together.
+import { createAuditedView } from "@/lib/rooms/integration/events";
 // data-room fork: enforce live per-item download permission on legacy delivery routes.
 import { RoomAccessError, assertRoomFileAccess } from "@/lib/rooms/access";
 // data-room fork: issue an authenticated stamped-file URL instead of an original URL.
@@ -220,7 +222,8 @@ export default async function handle(
       }
 
       //creates new view for document
-      await prisma.view.create({
+      // data-room fork: this authorized download and its partition event share one transaction.
+      await createAuditedView({
         data: {
           viewType: "DOCUMENT_VIEW",
           documentId: documentId,

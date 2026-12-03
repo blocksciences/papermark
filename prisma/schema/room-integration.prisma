@@ -1,0 +1,118 @@
+// Data Room P5: approved integration-only durable state.
+model RoomIntegrationPartition {
+  id String @id
+  teamId String @unique
+  team Team @relation(fields: [teamId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  enabled Boolean @default(true)
+  webhookUrl String?
+  webhookSecretCiphertext String?
+  webhookKeyVersion Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  credentials RoomIntegrationCredential[]
+  bindings RoomIntegrationBinding[]
+  @@unique([id, teamId])
+}
+model RoomIntegrationCredential {
+  id String @id @default(cuid())
+  partitionId String
+  partition RoomIntegrationPartition @relation(fields: [partitionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  secretHash Bytes @unique
+  label String
+  prefixHint String
+  createdAt DateTime @default(now())
+  expiresAt DateTime?
+  revokedAt DateTime?
+  lastUsedAt DateTime?
+  invites RoomIntegrationInvite[]
+  @@index([partitionId, revokedAt])
+}
+model RoomIntegrationBinding {
+  id String @id @default(cuid())
+  partitionId String
+  teamId String
+  partition RoomIntegrationPartition @relation(fields: [partitionId, teamId], references: [id, teamId], onDelete: Restrict, onUpdate: Restrict)
+  roomId String @unique
+  room Dataroom @relation(fields: [roomId, teamId], references: [id, teamId], onDelete: Restrict, onUpdate: Restrict)
+  primaryLinkId String @unique
+  primaryLink Link @relation(fields: [primaryLinkId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  defaultGroupId String?
+  defaultGroup ViewerGroup? @relation("RoomIntegrationDefaultGroup", fields: [defaultGroupId], references: [id], onDelete: SetNull)
+  externalReference String
+  issuanceId String
+  canonicalRequestHash Bytes
+  createdAt DateTime @default(now())
+  invites RoomIntegrationInvite[]
+  events RoomIntegrationEvent[]
+  @@unique([partitionId, issuanceId])
+  @@index([partitionId, externalReference])
+  @@index([partitionId, createdAt, id])
+}
+model RoomIntegrationInvite {
+  id String @id @default(cuid())
+  bindingId String
+  binding RoomIntegrationBinding @relation(fields: [bindingId], references: [id], onDelete: Restrict)
+  normalizedEmail String
+  credentialId String
+  credential RoomIntegrationCredential @relation(fields: [credentialId], references: [id], onDelete: Restrict)
+  groupId String?
+  group ViewerGroup? @relation(fields: [groupId], references: [id], onDelete: SetNull)
+  scopeHash Bytes
+  invitationId String? @unique
+  invitation ViewerInvitation? @relation(fields: [invitationId], references: [id], onDelete: SetNull)
+  providerIdempotencyKey String @unique
+  providerMessageId String?
+  adoptedExisting Boolean @default(false)
+  frozenSendInput Json
+  state String @default("PENDING")
+  attemptCount Int @default(0)
+  nextAttemptAt DateTime?
+  lastAttemptAt DateTime?
+  idempotencyValidUntil DateTime?
+  leaseToken String?
+  leaseUntil DateTime?
+  lastErrorCode String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@unique([bindingId, normalizedEmail])
+  @@index([state, nextAttemptAt, leaseUntil])
+}
+model RoomIntegrationEvent {
+  id String @id @default(cuid())
+  bindingId String
+  binding RoomIntegrationBinding @relation(fields: [bindingId], references: [id], onDelete: Restrict)
+  eventType String
+  sourceKey String
+  occurredAt DateTime
+  createdAt DateTime @default(now())
+  payload String @db.Text
+  payloadHash Bytes
+  state String @default("PENDING")
+  firstEligibleAt DateTime @default(now())
+  nextAttemptAt DateTime @default(now())
+  attemptCount Int @default(0)
+  leaseToken String?
+  leaseUntil DateTime?
+  deliveredAt DateTime?
+  lastErrorCode String?
+  attempts RoomIntegrationDeliveryAttempt[]
+  @@unique([bindingId, eventType, sourceKey])
+  @@index([state, nextAttemptAt, leaseUntil])
+  @@index([bindingId, createdAt, id])
+}
+model RoomIntegrationDeliveryAttempt {
+  id String @id @default(cuid())
+  eventId String
+  event RoomIntegrationEvent @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  attemptNumber Int
+  startedAt DateTime @default(now())
+  finishedAt DateTime?
+  outcome String @default("STARTED")
+  httpStatus Int?
+  errorCode String?
+  webhookKeyVersion Int
+  endpointOrigin String
+  durationMs Int?
+  @@unique([eventId, attemptNumber])
+  @@index([eventId, startedAt])
+}

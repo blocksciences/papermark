@@ -6,17 +6,13 @@ import {
 } from "@/lib/utils/email-domain";
 import { checkViewerEmailAccess } from "@/lib/utils/global-block-list";
 
+import { RoomAccessError } from "./errors";
+import { queueRoomEvent } from "./notifications";
 import { type Flags, resolveItemPermissions } from "./permission-resolution";
+import { assertRoomAgreement, assertRoomAvailable } from "./protections";
 import type { RoomTree } from "./types";
 
-export class RoomAccessError extends Error {
-  constructor(
-    public status: number,
-    message: string,
-  ) {
-    super(message);
-  }
-}
+export { RoomAccessError } from "./errors";
 
 const hidden: Flags = { canView: false, canDownload: false };
 
@@ -50,7 +46,11 @@ function managed(
     !!link?.dataroom &&
     link.linkType === "DATAROOM_LINK" &&
     link.audienceType === "GENERAL" &&
-    (!!link.dataroom.viewerGroups.length ||
+    (!!link.dataroom.archivedAt ||
+      !!link.enableWatermark ||
+      !!link.enableAgreement ||
+      !!link.enableNotification ||
+      !!link.dataroom.viewerGroups.length ||
       !!link._count.viewerInvitations ||
       !!link.permissionGroupId ||
       !!link.allowList.length ||
@@ -58,9 +58,12 @@ function managed(
   );
 }
 export async function isAccessControlledRoomLink(linkId: string) {
-  return managed(await load(linkId));
+  const link = await load(linkId);
+  return !!link?.dataroom?.archivedAt || managed(link);
 }
 function valid(link: Policy) {
+  if (link.dataroom?.archivedAt)
+    throw new RoomAccessError(404, "This room is no longer available.");
   if (
     link.isArchived ||
     link.deletedAt ||
@@ -92,8 +95,14 @@ async function entry(link: Policy, email: string) {
     denyList: link.denyList,
     globalBlockList: link.team?.globalBlockList,
   });
-  if (access.denied)
+  if (access.denied) {
+    queueRoomEvent({
+      linkId: link.id,
+      type: "BLOCKED_ACCESS",
+      email: normalized,
+    });
     throw new RoomAccessError(403, "Access refused for this email address.");
+  }
   const viewer =
     normalized && link.teamId
       ? await prisma.viewer.findUnique({
@@ -105,8 +114,14 @@ async function entry(link: Policy, email: string) {
     link.dataroom!.viewerGroups.length &&
     !groupsFor(link, viewer?.id ?? null, normalized).length &&
     !link.permissionGroupId
-  )
+  ) {
+    queueRoomEvent({
+      linkId: link.id,
+      type: "BLOCKED_ACCESS",
+      email: normalized,
+    });
     throw new RoomAccessError(403, "This viewer has no room group access.");
+  }
   return { email: normalized, viewerId: viewer?.id ?? null };
 }
 async function identity(link: Policy, session: DataroomSession) {
@@ -130,6 +145,7 @@ export async function assertRoomEntry(
   email: string | null | undefined,
   session: DataroomSession | null,
 ) {
+  await assertRoomAvailable(linkId);
   const link = await load(linkId);
   if (!managed(link)) return false;
   if (session) await identity(link, session);
@@ -138,6 +154,7 @@ export async function assertRoomEntry(
 }
 // Core session verification calls this on every use, including legacy file routes.
 export async function roomSessionStillAllowed(session: DataroomSession) {
+  await assertRoomAvailable(session.linkId);
   const link = await load(session.linkId);
   if (!managed(link)) return true;
   try {
@@ -272,22 +289,31 @@ export async function assertRoomFileAccess(
   documentId: string,
   action: "view" | "download" = "view",
 ) {
+  await assertRoomAvailable(linkId);
   const link = await load(linkId);
   if (!managed(link)) return null;
   const who = await identity(link, session);
+  await assertRoomAgreement(linkId, who.email);
   const assignment = link.dataroom.documents.find(
     (doc) => doc.documentId === documentId,
   );
   const flags = assignment
     ? permissions(link, who).documents.get(assignment.id)
     : null;
-  if (!flags?.canView || (action === "download" && !flags.canDownload))
+  if (!flags?.canView || (action === "download" && !flags.canDownload)) {
+    queueRoomEvent({
+      linkId,
+      type: "BLOCKED_ACCESS",
+      email: who.email,
+      documentId,
+    });
     throw new RoomAccessError(
       403,
       action === "download"
         ? "Download permission required."
         : "Document view permission required.",
     );
+  }
   const original =
     !link.permissionGroupId ||
     !!link.permissionGroup?.accessControls.find(
@@ -303,17 +329,26 @@ export async function assertVerifiedRoomFileAccess(
   verified: boolean,
   documentId: string,
 ) {
+  await assertRoomAvailable(linkId);
   const link = await load(linkId);
   if (!managed(link)) return null;
   if (!verified) throw new RoomAccessError(401, "Email verification required.");
   const who = await entry(link, email ?? "");
+  await assertRoomAgreement(linkId, who.email);
   const assignment = link.dataroom.documents.find(
     (doc) => doc.documentId === documentId,
   );
   const flags = assignment
     ? permissions(link, who).documents.get(assignment.id)
     : null;
-  if (!flags?.canView)
+  if (!flags?.canView) {
+    queueRoomEvent({
+      linkId,
+      type: "BLOCKED_ACCESS",
+      email: who.email,
+      documentId,
+    });
     throw new RoomAccessError(403, "Document view permission required.");
+  }
   return flags;
 }

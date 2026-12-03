@@ -4,6 +4,7 @@ model Dataroom {
   name         String
   internalName String? // Private, internal name/alias visible only to the dataroom owner
   description  String?
+  archivedAt   DateTime?
   teamId       String
   team         Team               @relation(fields: [teamId], references: [id], onDelete: Cascade)
   documents    DataroomDocument[]

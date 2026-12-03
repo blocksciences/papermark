@@ -9,6 +9,8 @@ import { notifyDocumentDownload } from "@/lib/integrations/slack/events";
 import prisma from "@/lib/prisma";
 // data-room fork: enforce live per-item download permission on legacy delivery routes.
 import { RoomAccessError, assertRoomFileAccess } from "@/lib/rooms/access";
+// data-room fork: issue an authenticated stamped-file URL instead of an original URL.
+import { protectedDownloadUrl } from "@/lib/rooms/files";
 import {
   buildAttachmentDispositionForName,
   getFileNameWithPdfExtension,
@@ -120,6 +122,9 @@ export default async function handle(
 
       // data-room fork: check before any download View or presigned URL is created.
       const roomDownloadRights = await assertRoomFileAccess(linkId, session, documentId, "download");
+      // data-room fork: file endpoint repeats live ACL/NDA/archive checks and stamps the bytes.
+      const roomDownload = await protectedDownloadUrl(linkId, documentId);
+      if (roomDownload) return res.status(200).json({downloadUrl:roomDownload,fileName:view.dataroom.documents[0]?.document?.name});
 
       // if link does not allow download, we should not allow the download
       if (!view.link.allowDownload) {

@@ -29,6 +29,10 @@ import {
 import prisma from "@/lib/prisma";
 // data-room fork: reuse core OTP/session flow with live room entry and file ACL checks.
 import { RoomAccessError, assertRoomEntry, assertVerifiedRoomFileAccess } from "@/lib/rooms/access";
+// data-room fork: defer legacy NDA until core identity is verified and serve stamped bytes.
+import { assertRoomAvailable, usesRoomAgreement } from "@/lib/rooms/protections";
+import { protectedFileUrl } from "@/lib/rooms/files";
+import { queueRoomEvent } from "@/lib/rooms/notifications";
 import { ratelimit } from "@/lib/redis";
 import { parseSheet } from "@/lib/sheet";
 import {
@@ -218,6 +222,9 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ message: "Link not found." }, { status: 404 });
     }
 
+    // data-room fork: archive applies to all room links, including alternate audiences.
+    await assertRoomAvailable(linkId);
+
     if (link.isArchived) {
       return NextResponse.json(
         { message: "Link is no longer available." },
@@ -318,18 +325,19 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    const roomLegacyAgreement = await usesRoomAgreement(linkId);
     let effectiveEmail = normalizeSignerEmail(email);
     let effectiveName = normalizeSignerName(name);
 
     const signedAccessCookieValue =
-      link.enableAgreement && link.agreement
+      !roomLegacyAgreement && link.enableAgreement && link.agreement
         ? request.cookies.get(getSignedAgreementAccessCookieName(linkId))?.value
         : undefined;
     const signedAccessPayload = parseSignedAgreementAccessToken(
       signedAccessCookieValue,
     );
     const cookieAgreementResponseId =
-      link.enableAgreement &&
+      !roomLegacyAgreement && link.enableAgreement &&
       link.agreement &&
       signedAccessPayload &&
       signedAccessPayload.linkId === linkId &&
@@ -350,7 +358,7 @@ export async function POST(request: NextRequest) {
 
     // If there is no session, then we need to check if the link is protected and enforce the checks
     if (!dataroomSession && !isPreview) {
-      if (cookieAgreementResponseId && link.enableAgreement && link.agreement) {
+      if (cookieAgreementResponseId && !roomLegacyAgreement && link.enableAgreement && link.agreement) {
         try {
           verifiedAgreementResponse = await ensureAgreementResponseForAccess({
             agreement: link.agreement,
@@ -423,7 +431,7 @@ export async function POST(request: NextRequest) {
       }
 
       // Fail closed when an agreement is required but not configured, to avoid silently granting access.
-      if (link.enableAgreement && !link.agreement) {
+      if (!roomLegacyAgreement && link.enableAgreement && !link.agreement) {
         return NextResponse.json(
           { message: "Agreement is required but not configured." },
           { status: 500 },
@@ -431,7 +439,7 @@ export async function POST(request: NextRequest) {
       }
 
       if (
-        link.enableAgreement &&
+        !roomLegacyAgreement && link.enableAgreement &&
         link.agreement &&
         !verifiedAgreementResponse
       ) {
@@ -749,7 +757,7 @@ export async function POST(request: NextRequest) {
     if (
       !verifiedAgreementResponse &&
       cookieAgreementResponseId &&
-      link.enableAgreement &&
+      !roomLegacyAgreement && link.enableAgreement &&
       link.agreement
     ) {
       try {
@@ -943,7 +951,7 @@ export async function POST(request: NextRequest) {
               linkId,
               dataroomId: link.dataroomId!,
               teamId: link.teamId!,
-              enableNotification: link.enableNotification,
+              enableNotification: false, // data-room fork: independent verified-sender notifications.
               isPaused,
             }),
           );
@@ -1017,7 +1025,8 @@ export async function POST(request: NextRequest) {
           ...(isTeamMember && { isTeamMember: true }),
         };
 
-        const response = NextResponse.json(returnObject, { status: 200 });
+        // data-room fork: only verified identity/session metadata precedes agreement acceptance, never a tree or upload-folder names.
+        const response = NextResponse.json(roomLegacyAgreement ? {message:"Identity verified. Complete the room agreement.",viewId:dataroomViewId,verificationToken:hashedVerificationToken} : returnObject, { status: 200 });
 
         // Create or refresh the dataroom session token when the signed identity is canonical.
         if ((!dataroomSession || shouldRefreshDataroomSession) && !isPreview) {
@@ -1209,6 +1218,8 @@ export async function POST(request: NextRequest) {
       const resolvedDocumentId = documentVersionAccess.documentId;
       // data-room fork: authorize before recording a View or minting any file/page URL.
       const roomFileRights = isPreview ? null : await assertVerifiedRoomFileAccess(linkId, viewer?.email ?? effectiveEmail, isEmailVerified, resolvedDocumentId);
+      // data-room fork: validate the format before recording views or generating original URLs.
+      const roomProtectedUrl = isPreview ? null : await protectedFileUrl(linkId, documentVersionId, "view");
       let newView: { id: string } | null = null;
       let dataroomView: { id: string } | null = null;
       if (!isPreview) {
@@ -1241,7 +1252,7 @@ export async function POST(request: NextRequest) {
               linkId,
               dataroomId: link.dataroomId!,
               teamId: link.teamId!,
-              enableNotification: link.enableNotification,
+              enableNotification: false, // data-room fork: independent verified-sender notifications.
               isPaused,
             }),
           );
@@ -1288,7 +1299,10 @@ export async function POST(request: NextRequest) {
       let htmlContent: string | undefined;
       const INITIAL_PAGES_TO_LOAD = 10;
 
-      if (hasPages) {
+      // data-room fork: watermarked previews never return original file or raw page URLs.
+      if (roomProtectedUrl) {
+        documentVersion = { file: roomProtectedUrl, type: "pdf", storageType: "S3_PATH" as const };
+      } else if (hasPages) {
         // get pages from document version
         console.time("get-pages");
         documentPages = await prisma.documentPage.findMany({
@@ -1496,6 +1510,8 @@ export async function POST(request: NextRequest) {
         ...(isEmbeddable && { isEmbeddable: true }),
       };
 
+      // data-room fork: background delivery cannot delay an authorized document view.
+      if (!isPreview && newView) queueRoomEvent({linkId,type:"DOCUMENT_VIEW",email:viewer?.email ?? effectiveEmail ?? "",documentId:resolvedDocumentId});
       const response = NextResponse.json(returnObject, { status: 200 });
 
       // Create or refresh the dataroom session token when the signed identity is canonical.

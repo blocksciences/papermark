@@ -28,6 +28,8 @@ export type ManagedRoom = RoomTree & {
   id: string;
   name: string;
   teamId: string;
+  archivedAt?: string | null;
+  canArchive?: boolean;
   availableDocuments: { id: string; name: string; type: string | null }[];
   links: RoomLink[];
 };
@@ -39,6 +41,14 @@ export type SharedRoom = Partial<RoomTree> & {
   name?: string;
   email?: string | null;
   viewId?: string;
+  agreementRequired?: boolean;
+  agreement?: {
+    id: string;
+    name: string;
+    content: string;
+    contentType: string;
+    requireName: boolean;
+  };
 };
 export type TreeItem = {
   id: string;

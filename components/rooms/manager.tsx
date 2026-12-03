@@ -8,6 +8,7 @@ import { ManagedRoom, RoomTree, TreeItem, roomItems } from "@/lib/rooms/types";
 
 import RoomAccessManager from "./access-manager";
 import { roomApi } from "./api";
+import RoomProtectionManager from "./protection-manager";
 
 const input = "rounded border border-gray-300 bg-white px-3 py-2 text-gray-950";
 const button =
@@ -65,11 +66,18 @@ export default function RoomManager({ roomId }: { roomId?: string }) {
     new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 16),
   );
   const [emailVerification, setEmailVerification] = useState(true);
+  const [showArchived, setShowArchived] = useState(false);
   const refresh = useCallback(async () => {
     if (roomId) setRoom(await roomApi<ManagedRoom>("/" + roomId));
     else if (teamId)
-      setRooms(await roomApi("?teamId=" + encodeURIComponent(teamId)));
-  }, [roomId, teamId]);
+      setRooms(
+        await roomApi(
+          "?teamId=" +
+            encodeURIComponent(teamId) +
+            (showArchived ? "&archived=true" : ""),
+        ),
+      );
+  }, [roomId, teamId, showArchived]);
   useEffect(() => {
     if (roomId) return;
     let active = true;
@@ -316,6 +324,14 @@ export default function RoomManager({ roomId }: { roomId?: string }) {
                 <button className={button}>Create room</button>
               </form>
             )}
+            <label className="block">
+              <input
+                type="checkbox"
+                checked={showArchived}
+                onChange={(event) => setShowArchived(event.target.checked)}
+              />{" "}
+              Show archived rooms
+            </label>
             <ul className="space-y-4">
               {rooms.map((item) => (
                 <li key={item.id} className="space-y-2 rounded border p-4">
@@ -515,6 +531,32 @@ export default function RoomManager({ roomId }: { roomId?: string }) {
               </ul>
             </section>
             <RoomAccessManager room={room} onChanged={refresh} />
+            {room.canArchive && (
+              <section className="space-y-3 rounded border p-5">
+                <h2 className="text-2xl font-semibold">Room availability</h2>
+                <p>
+                  {room.archivedAt
+                    ? "This room is archived. Its visitor links are unavailable."
+                    : "This room is active."}
+                </p>
+                <button
+                  className={button}
+                  onClick={() =>
+                    void change(() =>
+                      roomApi(base + "/archive", "PATCH", {
+                        archived: !room.archivedAt,
+                      }),
+                    )
+                  }
+                >
+                  {room.archivedAt ? "Restore room" : "Archive room"}
+                </button>
+              </section>
+            )}
+            <RoomProtectionManager
+              key={room.links.map((link) => link.id).join(",")}
+              roomId={room.id}
+            />
           </>
         ) : (
           <p>Loading room…</p>

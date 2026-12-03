@@ -5,7 +5,7 @@ The independent room layer uses the existing `Dataroom`, `DataroomFolder`, `Data
 - Dashboard: `/rooms`; room editor: `/rooms/[roomId]`.
 - Public room link: `/view/rooms/[linkId]`.
 - API: `/api/rooms` with authenticated team-scoped management operations; `/api/rooms/shared/[linkId]` exposes contents only after the core room session passes.
-- Room lifecycle is create and rename only. Per the user's ruling, room archival is deferred to P3. No state is inferred from link archival.
+- Room lifecycle includes create, rename, and (P3) owner archive/restore. Archival is persisted as Dataroom.archivedAt, independently of all link and freeze fields.
 - Folders and document assignments share `orderIndex` within their parent. Reordering supplies the complete sibling set and runs atomically. Folder names cannot contain slashes; renaming updates descendant materialized paths.
 - Folder deletion requires an empty folder (otherwise HTTP 409). Move/remove assignments and delete child folders first. Removing an assignment never deletes its underlying document.
 - Link creation sets `DATAROOM_LINK`, `dataroomId`, and `teamId`, with a future expiry and optional email verification. Expiry can subsequently be changed or set in the past. Verification mode is selected when creating a link.
@@ -73,4 +73,28 @@ The real acceptance entry point runs the same complete room/ACL scenario with th
 NODE_USE_ENV_PROXY=1 P2_RESEND_ACCEPTANCE=1 node --env-file=.env.local lib/rooms/tests/p2-resend-acceptance.cjs
 ```
 
-Both modes clean their isolated database/storage fixtures. Verification codes are read only from the local fixture's core token rows for automation. Real mail is not claimed by the offline run. P3 work, including archival, watermarking, NDA, and notifications, is excluded.
+Both modes clean their isolated database/storage fixtures. Verification codes are read only from the local fixture's core token rows for automation. Real mail is not claimed by the offline run. The P2 suites continue to test their original scope. P3 protections are documented below.
+
+
+## P3 protections
+
+Room management adds `/api/rooms/[roomId]/protections` (GET), `/protections/agreements` (POST: name, content, contentType TEXT/LINK), and `/protections/[linkId]` (PATCH: enableWatermark, watermarkConfig, enableAgreement, agreementId, enableNotification). Settings apply to the general room links created by this module. Existing unsupported legacy audiences are refused on the fork's stamped-file surface.
+
+Watermark config follows the core JSON shape: text, isTiled, position, opacity, color, fontSize, rotation. It cannot be invisible (opacity >= .05). PDF/image delivery is stamped server-side through `/api/rooms/file/[linkId]/[versionId]?action=view|download`. It uses the existing core PDF stamping utility plus installed pdf-lib for a readable identity line on every page. Both patterns and identity lines are part of the served PDF page content, not DOM overlays. The verified email and current server serving timestamp are included regardless of configured text. Source storage URLs and unmodified page images are withheld. Raw-page refresh is refused for watermarked links. Images become PDFs; other formats are refused while watermarking is enabled. Failures return an explicit refusal without original bytes. This is not DRM against an authorized PDF editor or a screen capture.
+
+The access order is current room/link availability, P2 allow/deny/group eligibility, core OTP verification, then a team-scoped LEGACY agreement acceptance, then filtered contents/file delivery. Verified identity may create a core View/session before acceptance; no tree or file URL is exposed by that step. `/api/rooms/shared/[linkId]` returns an agreement-only payload until accepted. POST `/api/rooms/shared/[linkId]/agreement` takes `{agreementId, signerName, accepted:true}`; signer email comes from the verified session, not the request. Completed responses carry signedAt/completedAt and a verified View relation. A completed acceptance is reused only for the same verified email, link, and agreement. New terms use a new Agreement ID. Old response history is retained if a new agreement is accepted during an existing session. All file routes recheck acceptance, and P2 revocation still denies access.
+
+Notifications reuse the P2 sender and core recipient/preference resolver: eligible active team admins/managers with ALL receive room events; MINE_ONLY requires link/document ownership; ordinary members are restricted to ownership. Blocked memberships are excluded. New room links record the creating team member in Link.ownerId. The link flag and per-type NEVER both suppress mail. Delivery runs in waitUntil, catches/logs failures, and never awaits a provider in the visitor request. Redis enforces one attempt per link/viewer/type/document/recipient per 60 seconds, including failed attempts. Each genuine success logs `ROOM_NOTIFICATION` with its provider ID for delivery evidence. Existing core tracking mail is disabled in this room route so it cannot send duplicate/upstream-branded notifications.
+
+Team ADMINs can PATCH `/api/rooms/[roomId]/archive` with `{archived:true|false}`. The default list excludes archived rooms; `?teamId=...&archived=true` and the UI checkbox show archived rooms. Archive checks apply to all room-link audiences, including legacy entry/custom-domain redirects and file/session paths. All visitor entry is refused with an unavailable response before new Views. Unarchive clears only archivedAt, retaining links, groups, invitations and permissions. Existing URLs/bytes already delivered cannot be recalled. Freeze and P4 features are excluded.
+
+The sole schema change is `Dataroom.archivedAt DateTime?`, in `prisma/migrations/20261203140000_add_dataroom_archived_at/migration.sql`. Snapshot the database with pg_dump before deploy. Prisma has no down command for an already successful migration. For a controlled rollback, generate reverse SQL using `prisma migrate diff --from-schema-datamodel prisma/schema --to-schema-datamodel <baseline schema folder> --script`, review the single DROP COLUMN, and execute it with `prisma db execute` or restore the pre-migration snapshot. Reconcile migration history before further deployment; do not mark an already successful migration rolled back as if it had failed. The disposable migration test proves baseline deploy, forward apply, reverse SQL, and forward replay without changing the application database.
+
+Validation (local Cloud fixtures, with explicit mail authorization and the saved verified sender):
+
+```bash
+P3_MIGRATION_RESULTS=/tmp/p3-migration node --env-file=.env.local lib/rooms/tests/p3-migration.cjs
+NODE_USE_ENV_PROXY=1 P3_REAL_MAIL=1 P3_RECIPIENT_A=<authorized owner/viewer> P3_RECIPIENT_B=<authorized second viewer> node --env-file=.env.local lib/rooms/tests/p3-smoke.cjs
+```
+
+The P3 runner needs the app log path in P3_SERVER_LOG (default `/workspace/papermark-cloud/logs/p3-next.log`) to collect notification IDs, and Poppler's pdftotext/pdftoppm for independent exported-PDF inspection. It uses isolated database/storage fixtures, core verification tokens read from the local fixture DB for automation, and actual Resend invitation/notification sends. It cleans fixtures and preserves provider records and PDF screenshots in P3_RESULTS_DIR. Run the unchanged P0, P1 and offline P2 suites against a mail-disabled app process; the unchanged real P2 suite runs against the normal configured process. This changes no saved environment binding.

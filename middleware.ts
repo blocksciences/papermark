@@ -86,6 +86,9 @@ export default async function middleware(req: NextRequest, ev: NextFetchEvent) {
 
   // For custom domains, we need to handle them differently
   if (isCustomDomain(host || "")) {
+    // data-room fork: custom-domain room URLs cannot serve cached contents after archival/protection changes.
+    const protectedRoom = await roomAccessRedirect(req,{domain:(host??"").split(":")[0],slug:path.split("/")[1]??""});
+    if(protectedRoom)return protectedRoom;
     return DomainMiddleware(req);
   }
 

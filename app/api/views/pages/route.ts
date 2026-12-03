@@ -11,6 +11,8 @@ import { signPageLinks } from "@/lib/files/sign-page-links";
 import prisma from "@/lib/prisma";
 // data-room fork: existing view IDs do not bypass current room ACLs.
 import { RoomAccessError, assertRoomFileAccess } from "@/lib/rooms/access";
+// data-room fork: raw page images cannot bypass a server-stamped preview.
+import { assertRawPagesAllowed } from "@/lib/rooms/files";
 import { ratelimit } from "@/lib/redis";
 import { CustomUser } from "@/lib/types";
 import { log } from "@/lib/utils";
@@ -211,6 +213,8 @@ export async function POST(request: NextRequest) {
 
       // data-room fork: recheck the requested document before generating page URLs.
       await assertRoomFileAccess(view.linkId, session, documentVersion.documentId, "view");
+      // data-room fork: protected previews use the room file surface instead.
+      await assertRawPagesAllowed(view.linkId);
 
       // A DOCUMENT_VIEW's `dataroomViewId` points to the session's
       // DATAROOM_VIEW (`session.viewId`); viewer-id match is a legacy fallback.

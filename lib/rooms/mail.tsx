@@ -4,9 +4,37 @@ import { z } from "zod";
 import { resend, sendEmail } from "@/lib/resend";
 
 import RoomInvitationEmail from "@/components/rooms/invitation-email";
+import RoomNotificationEmail from "@/components/rooms/notification-email";
 import RoomVerificationEmail from "@/components/rooms/verification-email";
 
 const deliveryLimiter = new Bottleneck({ maxConcurrent: 1, minTime: 600 });
+export async function sendRoomNotification(input: {
+  to: string;
+  room: string;
+  email: string;
+  type: string;
+  document?: string;
+  time: string;
+  linkId: string;
+}) {
+  const sender = await verifiedRoomSender();
+  const url = new URL(
+    "/view/rooms/" + encodeURIComponent(input.linkId),
+    process.env.NEXT_PUBLIC_BASE_URL,
+  ).toString();
+  const sent = await deliveryLimiter.schedule(() =>
+    sendEmail({
+      from: sender.from,
+      to: input.to,
+      subject: "Data Room: " + input.type.replaceAll("_", " "),
+      test: false,
+      react: <RoomNotificationEmail {...input} url={url} />,
+    }),
+  );
+  if (!sent?.id)
+    throw new Error("Resend did not return a notification message ID.");
+  return { messageId: sent.id, sender: sender.from };
+}
 export function roomMailConfigured() {
   return !!resend;
 }

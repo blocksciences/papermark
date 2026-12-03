@@ -19,6 +19,14 @@ import {
   RoomInvitationDeliveryError,
   manageRoomAccess,
 } from "./access-management";
+import { serveProtectedFile } from "./files";
+import { queueRoomEvent } from "./notifications";
+import { manageProtections } from "./protection-management";
+import {
+  acceptRoomAgreement,
+  assertRoomAvailable,
+  roomAgreement,
+} from "./protections";
 
 class RoomError extends Error {
   constructor(
@@ -148,6 +156,7 @@ async function tree(roomId: string) {
 // The core owns verification, cookies, identity binding, and view recording.
 // This read surface only exposes the tree after the core dataroom session passes.
 async function shared(request: NextRequest, linkId: string) {
+  await assertRoomAvailable(linkId);
   const link = await prisma.link.findUnique({
     where: { id: linkId },
     include: { dataroom: true, team: { select: { globalBlockList: true } } },
@@ -167,12 +176,7 @@ async function shared(request: NextRequest, linkId: string) {
   if (link.dataroom.isFrozen)
     throw new RoomError(403, "This data room has been closed.");
   // P1 creates general links only. Other protection modes must stay on their existing core surface.
-  if (
-    link.audienceType !== "GENERAL" ||
-    link.groupId ||
-    link.enableAgreement ||
-    link.password
-  ) {
+  if (link.audienceType !== "GENERAL" || link.groupId || link.password) {
     throw new RoomError(403, "This link requires its original access page.");
   }
   const controlled = await isAccessControlledRoomLink(link.id);
@@ -211,6 +215,30 @@ async function shared(request: NextRequest, linkId: string) {
     globalBlockList: link.team?.globalBlockList,
   });
   if (access.denied) throw new RoomError(403, "Unauthorized access.");
+  const gate = await roomAgreement(linkId, view.viewerEmail ?? "");
+  if (gate && !gate.response)
+    return NextResponse.json(
+      {
+        linkId,
+        dataroomId: link.dataroom.id,
+        viewId: session.viewId,
+        email: view.viewerEmail,
+        agreementRequired: true,
+        agreement: {
+          id: gate.agreement.id,
+          name: gate.agreement.name,
+          content: gate.agreement.content,
+          contentType: gate.agreement.contentType,
+          requireName: gate.agreement.requireName,
+        },
+      },
+      { headers: { "Cache-Control": "private, no-store" } },
+    );
+  queueRoomEvent({
+    linkId,
+    type: "DATAROOM_VIEW",
+    email: view.viewerEmail ?? "",
+  });
   return NextResponse.json(
     {
       linkId: link.id,
@@ -237,12 +265,16 @@ async function manage(request: NextRequest, path: string[], userId: string) {
       return prisma.dataroom.findMany({
         where: {
           teamId,
+          archivedAt:
+            request.nextUrl.searchParams.get("archived") === "true"
+              ? { not: null }
+              : null,
           ...(membership.role === "DATAROOM_MEMBER"
             ? { userDatarooms: { some: { userId, teamId } } }
             : {}),
         },
         orderBy: [{ createdAt: "desc" }, { id: "asc" }],
-        select: { id: true, name: true },
+        select: { id: true, name: true, archivedAt: true },
       });
     }
     if (method === "POST") {
@@ -270,6 +302,21 @@ async function manage(request: NextRequest, path: string[], userId: string) {
   }
   const roomId = id.parse(path[0]);
   const { room, membership } = await roomAccess(userId, roomId);
+  if (path[1] === "protections")
+    return manageProtections(request, path.slice(2), room);
+  if (path[1] === "archive" && path.length === 2 && method === "PATCH") {
+    if (membership.role !== "ADMIN")
+      throw new RoomError(403, "A team owner must archive or restore a room.");
+    const data = z
+      .object({ archived: z.boolean() })
+      .strict()
+      .parse(await request.json());
+    return prisma.dataroom.update({
+      where: { id: room.id },
+      data: { archivedAt: data.archived ? new Date() : null },
+      select: { id: true, archivedAt: true },
+    });
+  }
   if (path[1] === "access")
     return manageRoomAccess(request, path.slice(2), room, userId);
   if (path.length === 1) {
@@ -311,6 +358,8 @@ async function manage(request: NextRequest, path: string[], userId: string) {
         id: room.id,
         name: room.name,
         teamId: room.teamId,
+        archivedAt: room.archivedAt,
+        canArchive: membership.role === "ADMIN",
         ...(await tree(room.id)),
         availableDocuments,
         links,
@@ -500,6 +549,7 @@ async function manage(request: NextRequest, path: string[], userId: string) {
           dataroomId: room.id,
           teamId: room.teamId,
           linkType: "DATAROOM_LINK",
+          ownerId: userId,
           expiresAt: new Date(data.expiresAt),
           emailProtected: true,
           emailAuthenticated: data.emailAuthenticated || grouped,
@@ -550,6 +600,29 @@ async function manage(request: NextRequest, path: string[], userId: string) {
 
 export async function handleRoomRequest(request: NextRequest, path: string[]) {
   try {
+    if (
+      path.length === 2 &&
+      path[0] === "entry" &&
+      path[1] === "domain" &&
+      request.method === "GET"
+    ) {
+      const link = await prisma.link.findFirst({
+        where: {
+          slug: request.nextUrl.searchParams.get("slug") ?? "",
+          domain: { slug: request.nextUrl.searchParams.get("domain") ?? "" },
+        },
+        select: { id: true },
+      });
+      return NextResponse.json(
+        {
+          controlled: !!link && (await isAccessControlledRoomLink(link.id)),
+          linkId: link?.id,
+        },
+        { headers: { "Cache-Control": "private, no-store" } },
+      );
+    }
+    if (path.length === 3 && path[0] === "file" && request.method === "GET")
+      return await serveProtectedFile(request, path[1], path[2]);
     if (path.length === 2 && path[0] === "entry" && request.method === "GET")
       return NextResponse.json(
         { controlled: await isAccessControlledRoomLink(path[1]) },
@@ -577,6 +650,43 @@ export async function handleRoomRequest(request: NextRequest, path: string[]) {
         !request.headers.get("content-type")?.includes("application/json")
       )
         throw new RoomError(415, "Use application/json.");
+    }
+    if (
+      path.length === 3 &&
+      path[0] === "shared" &&
+      path[2] === "agreement" &&
+      request.method === "POST"
+    ) {
+      await assertRoomAvailable(path[1]);
+      const link = await prisma.link.findUnique({
+        where: { id: path[1] },
+        select: { dataroomId: true },
+      });
+      if (!link?.dataroomId) throw new RoomError(404, "Room link not found.");
+      const verified = await verifyDataroomSession(
+        request,
+        path[1],
+        link.dataroomId,
+      );
+      if (!verified?.verified)
+        throw new RoomError(401, "Email verification required.");
+      const data = z
+        .object({
+          agreementId: id,
+          signerName: z.string().trim().max(200),
+          accepted: z.literal(true),
+        })
+        .strict()
+        .parse(await request.json());
+      return NextResponse.json(
+        await acceptRoomAgreement(
+          path[1],
+          verified,
+          data.agreementId,
+          data.signerName,
+        ),
+        { headers: { "Cache-Control": "private, no-store" } },
+      );
     }
     const session = await getServerSession(authOptions);
     const userId = (session?.user as { id?: string } | undefined)?.id;

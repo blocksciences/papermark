@@ -25,6 +25,7 @@ export default function RoomVisitor({ linkId }: { linkId: string }) {
   const [awaitingCode, setAwaitingCode] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [signerName, setSignerName] = useState("");
   const [opened, setOpened] = useState<{
     name: string;
     result: ViewResult;
@@ -35,6 +36,7 @@ export default function RoomVisitor({ linkId }: { linkId: string }) {
       "/shared/" + encodeURIComponent(linkId),
     );
     setRoom(value);
+    if (value.agreementRequired || value.verificationRequired) setOpened(null);
     if (value.email) setEmail(value.email);
   }, [linkId]);
   useEffect(() => {
@@ -134,7 +136,7 @@ export default function RoomVisitor({ linkId }: { linkId: string }) {
       const value = await response.json();
       if (!response.ok || !value.downloadUrl)
         throw new Error(value.error ?? "Download refused.");
-      const url = new URL(value.downloadUrl);
+      const url = new URL(value.downloadUrl, window.location.origin);
       if (!["http:", "https:"].includes(url.protocol))
         throw new Error("Invalid download URL.");
       const anchor = document.createElement("a");
@@ -274,6 +276,57 @@ export default function RoomVisitor({ linkId }: { linkId: string }) {
             </button>
           )}
         </form>
+      ) : room?.agreementRequired && room.agreement ? (
+        <form
+          className="max-w-2xl space-y-4"
+          onSubmit={(event) => {
+            event.preventDefault();
+            setBusy(true);
+            setError("");
+            void roomApi("/shared/" + linkId + "/agreement", "POST", {
+              agreementId: room.agreement!.id,
+              signerName,
+              accepted: true,
+            })
+              .then(load)
+              .catch((e) => setError(e.message))
+              .finally(() => setBusy(false));
+          }}
+        >
+          <h2 className="text-xl font-semibold">{room.agreement.name}</h2>
+          {room.agreement.contentType === "LINK" ? (
+            <a
+              className="underline"
+              href={room.agreement.content}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Read agreement
+            </a>
+          ) : (
+            <p className="whitespace-pre-wrap rounded border p-4">
+              {room.agreement.content}
+            </p>
+          )}
+          <p>Accepting as {room.email}.</p>
+          <label className="block">
+            Signer name
+            <input
+              className={input + " ml-3"}
+              required={room.agreement.requireName}
+              maxLength={200}
+              value={signerName}
+              onChange={(event) => setSignerName(event.target.value)}
+            />
+          </label>
+          <label className="block">
+            <input type="checkbox" required /> I have read and agree to these
+            terms.
+          </label>
+          <button className={button} disabled={busy}>
+            Accept agreement and enter
+          </button>
+        </form>
       ) : room?.folders && room.documents ? (
         <>
           <p>Access granted{room.email ? " for " + room.email : ""}.</p>
@@ -299,7 +352,10 @@ export default function RoomVisitor({ linkId }: { linkId: string }) {
                   <iframe
                     className="h-[70vh] w-full rounded border"
                     title={opened.name}
-                    src={opened.result.file}
+                    src={
+                      opened.result.file +
+                      (opened.canDownload === false ? "#toolbar=0" : "")
+                    }
                   />
                 </>
               ) : opened.result.sheetData ? (

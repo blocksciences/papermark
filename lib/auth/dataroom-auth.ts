@@ -8,6 +8,8 @@ import crypto from "crypto";
 import { z } from "zod";
 
 import { redis } from "@/lib/redis";
+// data-room fork: sessions must reflect current revocation and group eligibility.
+import { isAccessControlledRoomLink, legacyBulkPath, roomSessionStillAllowed } from "@/lib/rooms/access";
 
 import { LOCALHOST_IP } from "../utils/geo";
 import { getIpAddress } from "../utils/ip";
@@ -180,6 +182,11 @@ async function verifyDataroomSession(
       return null;
     }
 
+    // data-room fork: a previously verified session cannot bypass a live access change.
+    if (!(await roomSessionStillAllowed(sessionData))) {
+      await redis.del(`dataroom_session:${sessionToken}`);
+      return null;
+    }
     return sessionData;
   } catch (error) {
     await redis.del(`dataroom_session:${sessionToken}`);
@@ -249,6 +256,11 @@ export async function getDataroomSessionByLinkIdInPagesRouter(
       return null;
     }
 
+    // data-room fork: enforce live entry rules on legacy routes; P2 does not expose bulk archives.
+    if (!(await roomSessionStillAllowed(sessionData)) ||
+        (legacyBulkPath(req.url) && await isAccessControlledRoomLink(linkId))) {
+      return null;
+    }
     return sessionData;
   } catch (error) {
     await redis.del(`dataroom_session:${sessionToken}`);

@@ -7,6 +7,7 @@ export type RoomFolder = {
 };
 export type RoomDocument = {
   id: string;
+  canDownload?: boolean;
   folderId: string | null;
   orderIndex: number | null;
   document: {

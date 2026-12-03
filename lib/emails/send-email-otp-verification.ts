@@ -7,10 +7,15 @@ import { resolveBaseBrand } from "@/ee/features/branding/lib/resolve-base-brand"
 import { getCustomEmail } from "@/lib/edge-config/custom-email";
 import { readCachedBrandLogo } from "@/lib/redis/brand-logo-cache";
 import { sendEmail } from "@/lib/resend";
+// data-room fork: ACL room verification uses the same verified sender as invitations.
+import { isAccessControlledRoomLink } from "@/lib/rooms/access";
+import { sendRoomVerificationEmail } from "@/lib/rooms/mail";
 
 import OtpEmailVerification from "@/components/emails/otp-verification";
 
 export type OtpBrandContext = {
+  // data-room fork: server-supplied link context; never a client-selected sender.
+  roomLinkId?: string;
   linkBrandId?: string | null;
   dataroomBrandId?: string | null;
 };
@@ -22,6 +27,15 @@ export const sendOtpVerificationEmail = async (
   teamId: string,
   brandContext?: OtpBrandContext,
 ) => {
+  // data-room fork: preserve core OTP/token handling while delivering fork mail from a verified domain.
+  if (isDataroom && brandContext?.roomLinkId && await isAccessControlledRoomLink(brandContext.roomLinkId)) {
+    try {
+      await sendRoomVerificationEmail(email, code);
+    } catch (error) {
+      console.error("Room verification delivery failed:", error instanceof Error ? error.message : "Delivery failed");
+    }
+    return;
+  }
   let logo: ResolvedBrandLogo | undefined;
   let from: string | undefined;
 

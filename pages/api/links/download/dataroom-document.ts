@@ -7,6 +7,8 @@ import { getDataroomSessionByLinkIdInPagesRouter } from "@/lib/auth/dataroom-aut
 import { getFile } from "@/lib/files/get-file";
 import { notifyDocumentDownload } from "@/lib/integrations/slack/events";
 import prisma from "@/lib/prisma";
+// data-room fork: enforce live per-item download permission on legacy delivery routes.
+import { RoomAccessError, assertRoomFileAccess } from "@/lib/rooms/access";
 import {
   buildAttachmentDispositionForName,
   getFileNameWithPdfExtension,
@@ -115,6 +117,9 @@ export default async function handle(
       if (view.link.emailAuthenticated && !session.verified) {
         return res.status(403).json({ error: "Error downloading" });
       }
+
+      // data-room fork: check before any download View or presigned URL is created.
+      const roomDownloadRights = await assertRoomFileAccess(linkId, session, documentId, "download");
 
       // if link does not allow download, we should not allow the download
       if (!view.link.allowDownload) {
@@ -245,8 +250,9 @@ export default async function handle(
         view.link.enableWatermark &&
         downloadDocuments[0].document!.versions[0].type === "pdf"
           ? downloadDocuments[0].document!.versions[0].file
-          : (downloadDocuments[0].document!.versions[0].originalFile ??
-            downloadDocuments[0].document!.versions[0].file);
+          // data-room fork: original-file delivery respects the link permission ceiling.
+          : (roomDownloadRights?.canDownloadOriginal === false ? downloadDocuments[0].document!.versions[0].file :
+            (downloadDocuments[0].document!.versions[0].originalFile ?? downloadDocuments[0].document!.versions[0].file));
 
       // Pre-compute the user-facing download filename (renamed name + correct
       // extension). We pass it as ResponseContentDisposition on the S3
@@ -344,6 +350,8 @@ export default async function handle(
         fileName: desiredFileName,
       });
     } catch (error) {
+      // data-room fork: keep ACL denial status visible to the caller.
+      if (error instanceof RoomAccessError) return res.status(error.status).json({ error: error.message });
       console.error("Error:", error);
       return res.status(500).json({ error: "Error downloading file" });
     }

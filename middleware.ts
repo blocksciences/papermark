@@ -1,5 +1,8 @@
 import { NextFetchEvent, NextRequest, NextResponse } from "next/server";
 
+// data-room fork: redirect ACL-managed legacy room URLs before cached page data is served.
+import { roomAccessRedirect } from "@/lib/rooms/middleware";
+
 import AppMiddleware from "@/lib/middleware/app";
 import DomainMiddleware from "@/lib/middleware/domain";
 
@@ -107,6 +110,10 @@ export default async function middleware(req: NextRequest, ev: NextFetchEvent) {
     url.pathname = "/404";
     return NextResponse.rewrite(url, { status: 404 });
   }
+
+  // data-room fork: retain the existing document-link path, protect alternate room entry points.
+  const roomRedirect = await roomAccessRedirect(req);
+  if (roomRedirect) return roomRedirect;
 
   return NextResponse.next();
 }

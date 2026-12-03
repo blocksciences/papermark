@@ -10,6 +10,16 @@ import { newId } from "@/lib/id-helper";
 import prisma from "@/lib/prisma";
 import { checkViewerEmailAccess } from "@/lib/utils/global-block-list";
 
+import {
+  RoomAccessError,
+  filterRoomTree,
+  isAccessControlledRoomLink,
+} from "./access";
+import {
+  RoomInvitationDeliveryError,
+  manageRoomAccess,
+} from "./access-management";
+
 class RoomError extends Error {
   constructor(
     public status: number,
@@ -160,22 +170,25 @@ async function shared(request: NextRequest, linkId: string) {
   if (
     link.audienceType !== "GENERAL" ||
     link.groupId ||
-    link.permissionGroupId ||
     link.enableAgreement ||
     link.password
   ) {
     throw new RoomError(403, "This link requires its original access page.");
   }
+  const controlled = await isAccessControlledRoomLink(link.id);
   const session = await verifyDataroomSession(
     request,
     link.id,
     link.dataroom.id,
   );
-  if (!session || (link.emailAuthenticated && !session.verified)) {
+  if (
+    !session ||
+    ((link.emailAuthenticated || controlled) && !session.verified)
+  ) {
     return NextResponse.json(
       {
         verificationRequired: true,
-        emailAuthenticated: link.emailAuthenticated,
+        emailAuthenticated: link.emailAuthenticated || controlled,
         linkId: link.id,
         dataroomId: link.dataroom.id,
       },
@@ -205,7 +218,7 @@ async function shared(request: NextRequest, linkId: string) {
       name: link.dataroom.name,
       email: view.viewerEmail,
       viewId: session.viewId,
-      ...(await tree(link.dataroom.id)),
+      ...(await filterRoomTree(await tree(link.dataroom.id), link.id, session)),
     },
     { headers: { "Cache-Control": "private, no-store" } },
   );
@@ -257,6 +270,8 @@ async function manage(request: NextRequest, path: string[], userId: string) {
   }
   const roomId = id.parse(path[0]);
   const { room, membership } = await roomAccess(userId, roomId);
+  if (path[1] === "access")
+    return manageRoomAccess(request, path.slice(2), room, userId);
   if (path.length === 1) {
     if (method === "PATCH") {
       const data = z
@@ -476,20 +491,26 @@ async function manage(request: NextRequest, path: string[], userId: string) {
       .parse(await request.json());
     if (new Date(data.expiresAt) <= new Date())
       throw new RoomError(400, "Choose a future expiry date.");
-    return prisma.link.create({
-      data: {
-        dataroomId: room.id,
-        teamId: room.teamId,
-        linkType: "DATAROOM_LINK",
-        expiresAt: new Date(data.expiresAt),
-        emailProtected: true,
-        emailAuthenticated: data.emailAuthenticated,
-        enableNotification: false,
-        showBanner: false,
-        allowList: [],
-        denyList: [],
-      },
-      select: { id: true, expiresAt: true, emailAuthenticated: true },
+    return transaction(async (tx) => {
+      const grouped = !!(await tx.viewerGroup.count({
+        where: { dataroomId: room.id },
+      }));
+      return tx.link.create({
+        data: {
+          dataroomId: room.id,
+          teamId: room.teamId,
+          linkType: "DATAROOM_LINK",
+          expiresAt: new Date(data.expiresAt),
+          emailProtected: true,
+          emailAuthenticated: data.emailAuthenticated || grouped,
+          allowDownload: grouped,
+          enableNotification: false,
+          showBanner: false,
+          allowList: [],
+          denyList: [],
+        },
+        select: { id: true, expiresAt: true, emailAuthenticated: true },
+      });
     });
   }
   if (path[1] === "links" && path.length === 3 && method === "PATCH") {
@@ -529,6 +550,11 @@ async function manage(request: NextRequest, path: string[], userId: string) {
 
 export async function handleRoomRequest(request: NextRequest, path: string[]) {
   try {
+    if (path.length === 2 && path[0] === "entry" && request.method === "GET")
+      return NextResponse.json(
+        { controlled: await isAccessControlledRoomLink(path[1]) },
+        { headers: { "Cache-Control": "private, no-store" } },
+      );
     if (path.length === 2 && path[0] === "shared" && request.method === "GET")
       return await shared(request, path[1]);
     if (!["GET", "HEAD"].includes(request.method)) {
@@ -559,7 +585,17 @@ export async function handleRoomRequest(request: NextRequest, path: string[]) {
       headers: { "Cache-Control": "private, no-store" },
     });
   } catch (error) {
-    if (error instanceof RoomError)
+    if (error instanceof RoomInvitationDeliveryError)
+      return NextResponse.json(
+        {
+          message: error.message,
+          error: error.message,
+          invitation: { id: error.invitationId, status: "FAILED" },
+          messageId: null,
+        },
+        { status: 502 },
+      );
+    if (error instanceof RoomError || error instanceof RoomAccessError)
       return NextResponse.json(
         { message: error.message },
         { status: error.status },

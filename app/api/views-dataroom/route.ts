@@ -27,6 +27,8 @@ import {
   notifyDocumentView,
 } from "@/lib/integrations/slack/events";
 import prisma from "@/lib/prisma";
+// data-room fork: reuse core OTP/session flow with live room entry and file ACL checks.
+import { RoomAccessError, assertRoomEntry, assertVerifiedRoomFileAccess } from "@/lib/rooms/access";
 import { ratelimit } from "@/lib/redis";
 import { parseSheet } from "@/lib/sheet";
 import {
@@ -339,6 +341,13 @@ export async function POST(request: NextRequest) {
       ReturnType<typeof ensureAgreementResponseForAccess>
     > | null = null;
 
+    // data-room fork: refuse denied/revoked identities before an OTP or View is created.
+    if (!isPreview && await assertRoomEntry(linkId, effectiveEmail, dataroomSession)) {
+      // data-room fork: ACL-protected rooms always verify identity, including stale link settings.
+      link.emailAuthenticated = true;
+      link.emailProtected = true;
+    }
+
     // If there is no session, then we need to check if the link is protected and enforce the checks
     if (!dataroomSession && !isPreview) {
       if (cookieAgreementResponseId && link.enableAgreement && link.agreement) {
@@ -601,6 +610,8 @@ export async function POST(request: NextRequest) {
             true,
             link.teamId!,
             {
+              // data-room fork: let the core sender select the verified fork-domain template.
+              roomLinkId: link.id,
               linkBrandId: link.brandId,
               dataroomBrandId: link.dataroom?.brandId,
             },
@@ -1053,6 +1064,8 @@ export async function POST(request: NextRequest) {
 
         return response;
       } catch (error) {
+        // data-room fork: preserve explicit policy refusals.
+        if (error instanceof RoomAccessError) return NextResponse.json({ message: error.message }, { status: error.status });
         log({
           message: `Failed to record view for dataroom link: ${linkId}. \n\n ${error}`,
           type: "error",
@@ -1194,6 +1207,8 @@ export async function POST(request: NextRequest) {
       }
 
       const resolvedDocumentId = documentVersionAccess.documentId;
+      // data-room fork: authorize before recording a View or minting any file/page URL.
+      const roomFileRights = isPreview ? null : await assertVerifiedRoomFileAccess(linkId, viewer?.email ?? effectiveEmail, isEmailVerified, resolvedDocumentId);
       let newView: { id: string } | null = null;
       let dataroomView: { id: string } | null = null;
       if (!isPreview) {
@@ -1420,6 +1435,9 @@ export async function POST(request: NextRequest) {
         ? await isEmbeddableUrl(documentVersion?.file)
         : false;
 
+      // data-room fork: the response reflects the same effective ACL used for delivery.
+      if (roomFileRights) canDownload = roomFileRights.canDownload;
+
       const returnObject = {
         message: "View recorded",
         viewId: !isPreview && newView ? newView.id : undefined,
@@ -1524,6 +1542,8 @@ export async function POST(request: NextRequest) {
 
       return response;
     } catch (error) {
+      // data-room fork: preserve explicit policy refusals.
+      if (error instanceof RoomAccessError) return NextResponse.json({ message: error.message }, { status: error.status });
       log({
         message: `Failed to record view for dataroom document ${linkId}. \n\n ${error}`,
         type: "error",
@@ -1535,6 +1555,8 @@ export async function POST(request: NextRequest) {
       );
     }
   } catch (error) {
+    // data-room fork: preserve explicit policy refusals.
+    if (error instanceof RoomAccessError) return NextResponse.json({ message: error.message }, { status: error.status });
     console.error(error);
     return NextResponse.json(
       { error: "Internal Server Error" },

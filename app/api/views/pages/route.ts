@@ -9,6 +9,8 @@ import { verifyPreviewSession } from "@/lib/auth/preview-auth";
 import { getFile } from "@/lib/files/get-file";
 import { signPageLinks } from "@/lib/files/sign-page-links";
 import prisma from "@/lib/prisma";
+// data-room fork: existing view IDs do not bypass current room ACLs.
+import { RoomAccessError, assertRoomFileAccess } from "@/lib/rooms/access";
 import { ratelimit } from "@/lib/redis";
 import { CustomUser } from "@/lib/types";
 import { log } from "@/lib/utils";
@@ -207,6 +209,9 @@ export async function POST(request: NextRequest) {
         );
       }
 
+      // data-room fork: recheck the requested document before generating page URLs.
+      await assertRoomFileAccess(view.linkId, session, documentVersion.documentId, "view");
+
       // A DOCUMENT_VIEW's `dataroomViewId` points to the session's
       // DATAROOM_VIEW (`session.viewId`); viewer-id match is a legacy fallback.
       const belongsToSessionView =
@@ -226,6 +231,8 @@ export async function POST(request: NextRequest) {
 
     return await fetchAndReturnPages(documentVersionId, pageNumbers);
   } catch (error) {
+    // data-room fork: return a policy refusal rather than a generic server error.
+    if (error instanceof RoomAccessError) return NextResponse.json({ message: error.message }, { status: error.status });
     log({
       message: `Failed to fetch page URLs. \n\n ${error}`,
       type: "error",

@@ -7,6 +7,8 @@ import { verifyLinkSessionInPagesRouter } from "@/lib/auth/link-session";
 import { getFile } from "@/lib/files/get-file";
 import { notifyDocumentDownload } from "@/lib/integrations/slack/events";
 import prisma from "@/lib/prisma";
+// data-room fork: enforce live per-item download permission on legacy delivery routes.
+import { RoomAccessError, assertRoomFileAccess } from "@/lib/rooms/access";
 import {
   buildAttachmentDispositionForName,
   getFileNameWithPdfExtension,
@@ -28,6 +30,8 @@ export default async function handle(
     const { linkId, viewId } = req.body as { linkId: string; viewId: string };
 
     try {
+      // data-room fork: retain the effective original-file ceiling for file selection.
+      let roomDownloadRights: Awaited<ReturnType<typeof assertRoomFileAccess>> = null;
       const view = await prisma.view.findUnique({
         where: {
           id: viewId,
@@ -91,6 +95,9 @@ export default async function handle(
             .status(401)
             .json({ error: "Session required to download" });
         }
+
+        // data-room fork: a historical View does not grant current download rights.
+        roomDownloadRights = await assertRoomFileAccess(linkId, session, view.document?.id ?? "", "download");
 
         if (!view.dataroomViewId || session.viewId !== view.dataroomViewId) {
           return res.status(403).json({ error: "Error downloading" });
@@ -184,8 +191,9 @@ export default async function handle(
         view.link.watermarkConfig &&
         view.document!.versions[0].type === "pdf"
           ? view.document!.versions[0].file
-          : (view.document!.versions[0].originalFile ??
-            view.document!.versions[0].file);
+          // data-room fork: never substitute the original when the link permission forbids it.
+          : (roomDownloadRights?.canDownloadOriginal === false ? view.document!.versions[0].file :
+            (view.document!.versions[0].originalFile ?? view.document!.versions[0].file));
 
       // Pre-compute the user-facing filename (renamed doc name + correct
       // extension). Pass it as ResponseContentDisposition so the browser
@@ -286,6 +294,8 @@ export default async function handle(
         fileName: desiredFileName,
       });
     } catch (error) {
+      // data-room fork: keep ACL denial status visible to the caller.
+      if (error instanceof RoomAccessError) return res.status(error.status).json({ error: error.message });
       return res.status(500).json({
         message: "Internal Server Error",
         error: (error as Error).message,

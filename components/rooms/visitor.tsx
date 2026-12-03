@@ -28,6 +28,7 @@ export default function RoomVisitor({ linkId }: { linkId: string }) {
   const [opened, setOpened] = useState<{
     name: string;
     result: ViewResult;
+    canDownload?: boolean;
   } | null>(null);
   const load = useCallback(async () => {
     const value = await roomApi<SharedRoom>(
@@ -103,10 +104,48 @@ export default function RoomVisitor({ linkId }: { linkId: string }) {
         await load();
         return;
       }
-      setOpened({ name: assignment.document.name, result: value });
+      setOpened({
+        name: assignment.document.name,
+        result: value,
+        canDownload: assignment.canDownload,
+      });
     } catch (e) {
       setError(e instanceof Error ? e.message : "Unable to open document.");
       // Expiry, revoked sessions, and changed link protections are rechecked server-side.
+      try {
+        await load();
+      } catch {
+        setRoom(null);
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function download(assignment: RoomDocument) {
+    if (busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      const response = await fetch("/api/links/download/dataroom-document", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ linkId, documentId: assignment.document.id }),
+      });
+      const value = await response.json();
+      if (!response.ok || !value.downloadUrl)
+        throw new Error(value.error ?? "Download refused.");
+      const url = new URL(value.downloadUrl);
+      if (!["http:", "https:"].includes(url.protocol))
+        throw new Error("Invalid download URL.");
+      const anchor = document.createElement("a");
+      anchor.href = url.toString();
+      anchor.download = value.fileName ?? assignment.document.name;
+      anchor.rel = "noreferrer";
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Download failed.");
       try {
         await load();
       } catch {
@@ -137,14 +176,26 @@ export default function RoomVisitor({ linkId }: { linkId: string }) {
                   {renderFolder(folder.id)}
                 </>
               ) : assignment ? (
-                <button
-                  className="text-left underline disabled:opacity-40"
-                  disabled={busy}
-                  onClick={() => void open(assignment)}
-                >
-                  {assignment.document.name}{" "}
-                  <small>({assignment.document.type ?? "file"})</small>
-                </button>
+                <>
+                  <button
+                    className="text-left underline disabled:opacity-40"
+                    disabled={busy}
+                    onClick={() => void open(assignment)}
+                  >
+                    {assignment.document.name}{" "}
+                    <small>({assignment.document.type ?? "file"})</small>
+                  </button>
+                  {assignment.canDownload === true && (
+                    <button
+                      className={button + " ml-3"}
+                      disabled={busy}
+                      aria-label={"Download " + assignment.document.name}
+                      onClick={() => void download(assignment)}
+                    >
+                      Download
+                    </button>
+                  )}
+                </>
               ) : null}
             </li>
           );
@@ -235,14 +286,16 @@ export default function RoomVisitor({ linkId }: { linkId: string }) {
               </button>
               {opened.result.file ? (
                 <>
-                  <a
-                    className="ml-4 underline"
-                    target="_blank"
-                    rel="noreferrer"
-                    href={opened.result.file}
-                  >
-                    Open file in a new tab
-                  </a>
+                  {opened.canDownload !== false && (
+                    <a
+                      className="ml-4 underline"
+                      target="_blank"
+                      rel="noreferrer"
+                      href={opened.result.file}
+                    >
+                      Open file in a new tab
+                    </a>
+                  )}
                   <iframe
                     className="h-[70vh] w-full rounded border"
                     title={opened.name}

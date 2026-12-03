@@ -19,6 +19,8 @@ import {
   RoomInvitationDeliveryError,
   manageRoomAccess,
 } from "./access-management";
+import { roomAnalytics } from "./analytics";
+import { manageFaq, publishQuestionFaq, visitorFaqs } from "./faqs";
 import { serveProtectedFile } from "./files";
 import { queueRoomEvent } from "./notifications";
 import { manageProtections } from "./protection-management";
@@ -27,6 +29,8 @@ import {
   assertRoomAvailable,
   roomAgreement,
 } from "./protections";
+import { manageQuestions, visitorQuestions } from "./questions";
+import { verifiedRoomVisitor } from "./visitor-access";
 
 class RoomError extends Error {
   constructor(
@@ -246,6 +250,7 @@ async function shared(request: NextRequest, linkId: string) {
       name: link.dataroom.name,
       email: view.viewerEmail,
       viewId: session.viewId,
+      verified: session.verified && view.verified,
       ...(await filterRoomTree(await tree(link.dataroom.id), link.id, session)),
     },
     { headers: { "Cache-Control": "private, no-store" } },
@@ -302,6 +307,15 @@ async function manage(request: NextRequest, path: string[], userId: string) {
   }
   const roomId = id.parse(path[0]);
   const { room, membership } = await roomAccess(userId, roomId);
+  if (path[1] === "analytics" && path.length === 2 && method === "GET")
+    return roomAnalytics(request, room);
+  if (path[1] === "questions") {
+    if (path.length === 4 && path[3] === "faq" && method === "POST")
+      return publishQuestionFaq(request, room, path[2], userId);
+    return manageQuestions(request, path.slice(2), room, userId);
+  }
+  if (path[1] === "faqs" && path.length === 3)
+    return manageFaq(request, room, path[2]);
   if (path[1] === "protections")
     return manageProtections(request, path.slice(2), room);
   if (path[1] === "archive" && path.length === 2 && method === "PATCH") {
@@ -685,6 +699,19 @@ export async function handleRoomRequest(request: NextRequest, path: string[]) {
           data.agreementId,
           data.signerName,
         ),
+        { headers: { "Cache-Control": "private, no-store" } },
+      );
+    }
+    if (
+      path.length >= 3 &&
+      path[0] === "shared" &&
+      (path[2] === "questions" || path[2] === "faqs")
+    ) {
+      const context = await verifiedRoomVisitor(request, path[1]);
+      return NextResponse.json(
+        await (path[2] === "questions"
+          ? visitorQuestions(request, path.slice(3), context)
+          : visitorFaqs(request, path.slice(3), context)),
         { headers: { "Cache-Control": "private, no-store" } },
       );
     }

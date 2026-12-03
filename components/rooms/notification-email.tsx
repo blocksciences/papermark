@@ -5,6 +5,7 @@ export default function RoomNotificationEmail({
   document,
   time,
   url,
+  heading,
 }: {
   room: string;
   email: string;
@@ -12,11 +13,12 @@ export default function RoomNotificationEmail({
   document?: string;
   time: string;
   url: string;
+  heading?: string;
 }) {
   return (
     <div>
       <h1>Data Room</h1>
-      <p>{type.replaceAll("_", " ")}</p>
+      <p>{heading ?? type.replaceAll("_", " ")}</p>
       <p>Room: {room}</p>
       <p>Viewer: {email || "Unknown"}</p>
       {document && <p>Document: {document}</p>}

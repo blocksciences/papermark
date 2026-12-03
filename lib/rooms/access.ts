@@ -86,7 +86,7 @@ function groupsFor(link: Policy, viewerId: string | null, email: string) {
         group.domains.some((entry) => normalizeGroupDomain(entry) === domain)),
   );
 }
-async function entry(link: Policy, email: string) {
+async function entry(link: Policy, email: string, notifyDenied = true) {
   valid(link);
   const normalized = email.trim().toLowerCase();
   const access = checkViewerEmailAccess({
@@ -96,11 +96,12 @@ async function entry(link: Policy, email: string) {
     globalBlockList: link.team?.globalBlockList,
   });
   if (access.denied) {
-    queueRoomEvent({
-      linkId: link.id,
-      type: "BLOCKED_ACCESS",
-      email: normalized,
-    });
+    if (notifyDenied)
+      queueRoomEvent({
+        linkId: link.id,
+        type: "BLOCKED_ACCESS",
+        email: normalized,
+      });
     throw new RoomAccessError(403, "Access refused for this email address.");
   }
   const viewer =
@@ -115,11 +116,12 @@ async function entry(link: Policy, email: string) {
     !groupsFor(link, viewer?.id ?? null, normalized).length &&
     !link.permissionGroupId
   ) {
-    queueRoomEvent({
-      linkId: link.id,
-      type: "BLOCKED_ACCESS",
-      email: normalized,
-    });
+    if (notifyDenied)
+      queueRoomEvent({
+        linkId: link.id,
+        type: "BLOCKED_ACCESS",
+        email: normalized,
+      });
     throw new RoomAccessError(403, "This viewer has no room group access.");
   }
   return { email: normalized, viewerId: viewer?.id ?? null };
@@ -160,6 +162,35 @@ export async function roomSessionStillAllowed(session: DataroomSession) {
   try {
     await identity(link, session);
     return true;
+  } catch (error) {
+    if (error instanceof RoomAccessError) return false;
+    throw error;
+  }
+}
+// Background reply eligibility is a policy check, not a visitor's blocked-access attempt.
+export async function roomReplyAllowed(
+  linkId: string,
+  email: string,
+  documentId?: string,
+) {
+  const link = await load(linkId);
+  if (
+    !link?.dataroom ||
+    link.linkType !== "DATAROOM_LINK" ||
+    link.audienceType !== "GENERAL"
+  )
+    return false;
+  try {
+    const who = await entry(link, email, false);
+    await assertRoomAgreement(linkId, who.email);
+    if (!documentId) return true;
+    const assignment = link.dataroom.documents.find(
+      (d) => d.documentId === documentId,
+    );
+    return (
+      !!assignment &&
+      !!permissions(link, who).documents.get(assignment.id)?.canView
+    );
   } catch (error) {
     if (error instanceof RoomAccessError) return false;
     throw error;

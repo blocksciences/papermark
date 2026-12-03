@@ -5,6 +5,7 @@ import { FormEvent, useCallback, useEffect, useState } from "react";
 import { RoomDocument, SharedRoom, roomItems } from "@/lib/rooms/types";
 
 import { roomApi } from "./api";
+import RoomCommunity from "./community";
 
 type ViewResult = {
   type?: string;
@@ -30,6 +31,7 @@ export default function RoomVisitor({ linkId }: { linkId: string }) {
     name: string;
     result: ViewResult;
     canDownload?: boolean;
+    assignmentId: string;
   } | null>(null);
   const load = useCallback(async () => {
     const value = await roomApi<SharedRoom>(
@@ -110,6 +112,7 @@ export default function RoomVisitor({ linkId }: { linkId: string }) {
         name: assignment.document.name,
         result: value,
         canDownload: assignment.canDownload,
+        assignmentId: assignment.id,
       });
     } catch (e) {
       setError(e instanceof Error ? e.message : "Unable to open document.");
@@ -331,6 +334,15 @@ export default function RoomVisitor({ linkId }: { linkId: string }) {
         <>
           <p>Access granted{room.email ? " for " + room.email : ""}.</p>
           <section aria-label="Room contents">{renderFolder()}</section>
+          {room.verified ? (
+            <RoomCommunity
+              linkId={linkId}
+              documents={room.documents}
+              documentId={opened?.assignmentId ?? null}
+            />
+          ) : (
+            <p>Questions and FAQs require a verified email address.</p>
+          )}
           {opened && (
             <section className="space-y-3" aria-label="Document viewer">
               <h2 className="text-xl font-semibold">{opened.name}</h2>

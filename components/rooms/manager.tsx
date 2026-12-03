@@ -7,8 +7,10 @@ import { FormEvent, useCallback, useEffect, useState } from "react";
 import { ManagedRoom, RoomTree, TreeItem, roomItems } from "@/lib/rooms/types";
 
 import RoomAccessManager from "./access-manager";
+import RoomAnalyticsManager from "./analytics-manager";
 import { roomApi } from "./api";
 import RoomProtectionManager from "./protection-manager";
+import RoomQuestionManager from "./question-manager";
 
 const input = "rounded border border-gray-300 bg-white px-3 py-2 text-gray-950";
 const button =
@@ -531,6 +533,8 @@ export default function RoomManager({ roomId }: { roomId?: string }) {
               </ul>
             </section>
             <RoomAccessManager room={room} onChanged={refresh} />
+            <RoomAnalyticsManager roomId={room.id} />
+            <RoomQuestionManager room={room} />
             {room.canArchive && (
               <section className="space-y-3 rounded border p-5">
                 <h2 className="text-2xl font-semibold">Room availability</h2>

@@ -96,7 +96,13 @@ export async function serveProtectedFile(
     );
   const view = await prisma.view.findUnique({
     where: { id: session.viewId },
-    select: { viewerEmail: true, verified: true },
+    select: {
+      viewerEmail: true,
+      viewerName: true,
+      viewerId: true,
+      groupId: true,
+      verified: true,
+    },
   });
   if (!view?.verified || !view.viewerEmail)
     throw new RoomAccessError(401, "Email verification required.");
@@ -127,6 +133,42 @@ export async function serveProtectedFile(
       timestamp: stamp,
       numPages: version.numPages ?? 1,
     });
+    if (action === "download") {
+      // P4: ordinary audit rows begin here; no historical protected downloads are inferred.
+      try {
+        await prisma.view.create({
+          data: {
+            viewType: "DOCUMENT_VIEW",
+            linkId: link.id,
+            teamId: link.teamId,
+            documentId: version.documentId,
+            dataroomId: link.dataroomId,
+            dataroomViewId: session.viewId,
+            viewerId: view.viewerId,
+            viewerEmail: view.viewerEmail,
+            viewerName: view.viewerName,
+            verified: true,
+            groupId: view.groupId,
+            downloadedAt: new Date(),
+            downloadType: "SINGLE",
+            downloadMetadata: {
+              source: "rooms-protected-file",
+              coverageVersion: "P4",
+              documentVersionId: version.id,
+            },
+          },
+        });
+      } catch (error) {
+        console.error(
+          "Protected download audit failed:",
+          error instanceof Error ? error.message : "Recording failed",
+        );
+        throw new RoomAccessError(
+          503,
+          "The download could not be recorded. Try again.",
+        );
+      }
+    }
     // Keep personalized bytes behind a live session. No storage URL or original file key is exposed.
     return new NextResponse(Buffer.from(stamped), {
       headers: {
@@ -138,6 +180,7 @@ export async function serveProtectedFile(
       },
     });
   } catch (error) {
+    if (error instanceof RoomAccessError) throw error;
     console.error(
       "Room watermark failed:",
       error instanceof Error ? error.message : "PDF stamping failed",

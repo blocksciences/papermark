@@ -75,7 +75,6 @@ NODE_USE_ENV_PROXY=1 P2_RESEND_ACCEPTANCE=1 node --env-file=.env.local lib/rooms
 
 Both modes clean their isolated database/storage fixtures. Verification codes are read only from the local fixture's core token rows for automation. Real mail is not claimed by the offline run. The P2 suites continue to test their original scope. P3 protections are documented below.
 
-
 ## P3 protections
 
 Room management adds `/api/rooms/[roomId]/protections` (GET), `/protections/agreements` (POST: name, content, contentType TEXT/LINK), and `/protections/[linkId]` (PATCH: enableWatermark, watermarkConfig, enableAgreement, agreementId, enableNotification). Settings apply to the general room links created by this module. Existing unsupported legacy audiences are refused on the fork's stamped-file surface.
@@ -98,3 +97,39 @@ NODE_USE_ENV_PROXY=1 P3_REAL_MAIL=1 P3_RECIPIENT_A=<authorized owner/viewer> P3_
 ```
 
 The P3 runner needs the app log path in P3_SERVER_LOG (default `/workspace/papermark-cloud/logs/p3-next.log`) to collect notification IDs, and Poppler's pdftotext/pdftoppm for independent exported-PDF inspection. It uses isolated database/storage fixtures, core verification tokens read from the local fixture DB for automation, and actual Resend invitation/notification sends. It cleans fixtures and preserves provider records and PDF screenshots in P3_RESULTS_DIR. Run the unchanged P0, P1 and offline P2 suites against a mail-disabled app process; the unchanged real P2 suite runs against the normal configured process. This changes no saved environment binding.
+
+## P4 analytics
+
+The room manager reads `/api/rooms/[roomId]/analytics`. This is a team-only report over existing, non-archived `View` rows whose room and link belong to the requested team. Legacy rows with null `View.teamId` remain eligible when the room/link establish the team. It never includes private question content. Archived rooms have empty current-activity rollups; `history=true` explicitly selects retained history, and restoring a room restores its current report. `isArchived` View rows remain excluded in either mode.
+
+Date filters use `viewedAt`, with an inclusive `from` and exclusive `to`. A document open is a DOCUMENT_VIEW with null `downloadType`; a download is a row with `downloadedAt`. Distinct-document and unique-viewer counts use document opens. Last seen includes the selected rows' later `downloadedAt`; first seen is their earliest `viewedAt`. Missing viewer IDs use normalized recorded email, then a per-row unknown identity. Session timelines join entries by entry ID and document events by `dataroomViewId`; an absent entry is labeled, never synthesized. API source row IDs allow direct reconciliation.
+
+The legacy `/api/links/download/dataroom-document` route creates a separate DOCUMENT_VIEW/SINGLE download row, which is counted as a download, not an additional document open. The legacy `/api/links/download` route marks an existing document-open row with `downloadedAt`; that row counts as both an open and one recorded download. Repeated downloads overwriting that timestamp cannot be reconstructed and are not estimated.
+
+Starting with P4, a successful protected-file `action=download` creates an ordinary authorized DOCUMENT_VIEW/SINGLE row with the verified viewer, current session linkage and `downloadMetadata.source=rooms-protected-file`. Audit failure refuses the response. The report labels this coverage start and the earliest available recorded protected download; historical protected downloads were not recorded and are never backfilled or estimated. Preview byte delivery is not counted as an explicit download action.
+
+GENERAL-link views normally have `groupId=null`. The UI and filters keep **group recorded at visit time** (`View.groupId`) separate from **current group membership** (the viewer's present explicit room memberships). Current memberships do not rewrite historical attribution.
+
+The owner label is exactly: **Page-level views and reading time are unavailable in this deployment.** No zero-filled page charts or derived page metrics are shown. The core page route delivers signed URLs; legacy renderer page events are sent through the safe/reliable tracker to `/api/record_view` and Tinybird `page_views__v3`. The fork's native PDF iframe and protected-file route emit no page-duration events. A future RoomPageVisit table plus paginated renderer and authorized ingest is a design proposal only; P4 adds no page storage, schema change, or migration.
+
+## P4 private questions and FAQ
+
+Verified visitors use `/api/rooms/shared/[linkId]/questions` and `/faqs`. Each request rechecks current link/room availability, session identity, email/group rules and agreement acceptance. Document/page questions additionally require a currently visible room assignment and an in-range page. Removed-document threads are hidden from visitor reads. Questions are private to their normalized verified asking email within the room; an unrelated viewer cannot read or mutate them. The public DTO excludes internal triage and team-user identifiers.
+
+Visitor authorship is `Conversation.initialViewId` pointing to the verified core View, plus a viewer OWNER participant and the initial Message's viewer/view references. `DataroomQuestion.createdByUserId` stays null. Team answers are Messages with the actual responding `userId`; answering does not silently change ownership. The implemented status set is `unanswered` and `answered`, with reopening to `unanswered`. Marking answered requires an existing team answer. Category and priority belong to the question.
+
+### Fork assignment convention
+
+Under the approved fork convention, the visitor is the conversation's OWNER participant and exactly one internal participant with `userId` is the designated assignee. New questions use the active scoped link owner, or a deterministic eligible team member if that owner is unavailable; no eligible member means refusal. Reassignment atomically replaces all internal participants with one active scoped team member while preserving the visitor OWNER. Serializable transactions retry conflicts. If legacy/corrupt data has multiple internal participants, the earliest-created participant is displayed as assignee with a conflict warning; answering is refused until reassignment repairs the invariant. A different eligible team member may answer truthfully without adding a second internal participant. `DataroomQuestionAssignment` stays unused: its visitor-audience targeting purpose is outside P4.
+
+New-question and answer notices use the P3 verified mail path with `CONVERSATION_MESSAGE`, the link notification flag, and active scoped team recipients resolved by the core ownership/preferences machinery. Viewer replies require the OWNER participant's `receiveNotifications` opt-in and current access. A matching existing User's per-team CONVERSATION_MESSAGE NEVER preference also suppresses replies; no User is created for a visitor. Delivery runs in `waitUntil`, isolates provider failures, and has a per-thread/kind/recipient 60-second cooldown plus a source-Message provider idempotency key. Genuine sends log `ROOM_CONVERSATION_NOTIFICATION` with provider IDs. There is no second core tracking send on the question routes.
+
+Team members publish edited answered pairs through `/api/rooms/[roomId]/questions/[questionId]/faq`. Original question text and source thread/message references remain internal. Published copy is always anonymized, with known asker email/name rejected; public responses contain only explicit FAQ display fields. Team authors remain responsible for removing identifying details from edited prose. Room FAQs appear on all verified room links, link FAQs only on their link, and document FAQs only with an explicitly requested permitted document context. Drafts/archived items are invisible. Listing does not increment counts; an authorized explicit FAQ detail-open increments `viewCount`. Unpublishing takes effect immediately in the API, while an already open FAQ is refreshed within five seconds or on focus. It does not edit the source question or messages.
+
+P4 acceptance uses isolated fixtures and independently reconciles raw SQL with API/UI output. The real-mail run requires explicit authorized recipients, checks the saved verified sender, and preserves provider read-back and screenshots before cleaning fixtures:
+
+```bash
+NODE_USE_ENV_PROXY=1 P4_REAL_MAIL=1 P4_RECIPIENT_A=<authorized inbox> P4_RECIPIENT_B=<second authorized inbox> P4_SERVER_LOG=<app log> P4_RESULTS_DIR=/tmp/p4-results node --env-file=.env.local lib/rooms/tests/p4-smoke.cjs
+```
+
+P4 adds only room-module files and edits: no new core seam, enterprise implementation, dependency, schema change, or migration. Page capture is deferred to a separate phase. P5 is not started.

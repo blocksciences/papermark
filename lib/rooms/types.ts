@@ -41,6 +41,7 @@ export type SharedRoom = Partial<RoomTree> & {
   name?: string;
   email?: string | null;
   viewId?: string;
+  verified?: boolean;
   agreementRequired?: boolean;
   agreement?: {
     id: string;

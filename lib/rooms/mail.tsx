@@ -16,18 +16,25 @@ export async function sendRoomNotification(input: {
   document?: string;
   time: string;
   linkId: string;
+  heading?: string;
+  managementRoomId?: string;
+  idempotencyKey?: string;
 }) {
   const sender = await verifiedRoomSender();
   const url = new URL(
-    "/view/rooms/" + encodeURIComponent(input.linkId),
+    input.managementRoomId
+      ? "/rooms/" + encodeURIComponent(input.managementRoomId)
+      : "/view/rooms/" + encodeURIComponent(input.linkId),
     process.env.NEXT_PUBLIC_BASE_URL,
   ).toString();
   const sent = await deliveryLimiter.schedule(() =>
     sendEmail({
       from: sender.from,
       to: input.to,
-      subject: "Data Room: " + input.type.replaceAll("_", " "),
+      subject:
+        "Data Room: " + (input.heading ?? input.type.replaceAll("_", " ")),
       test: false,
+      idempotencyKey: input.idempotencyKey,
       react: <RoomNotificationEmail {...input} url={url} />,
     }),
   );

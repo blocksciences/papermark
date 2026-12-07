@@ -1,7 +1,6 @@
 import { NextRouter } from "next/router";
 
 import slugify from "@sindresorhus/slugify";
-import { upload } from "@vercel/blob/client";
 import { transliterate } from "transliteration";
 import bcrypt from "bcryptjs";
 import * as chrono from "chrono-node";
@@ -565,12 +564,25 @@ export const uploadImage = async (
   file: File,
   uploadType: "profile" | "assets" = "assets",
 ) => {
-  const newBlob = await upload(file.name, file, {
-    access: "public",
-    handleUploadUrl: `/api/file/image-upload?type=${uploadType}`,
-  });
+  // Self-hosted: upstream uploads through Vercel Blob
+  // (/api/file/image-upload), which needs a Vercel Blob store. Post the
+  // raw file to the local route instead; it stores into the
+  // deployment's own S3 bucket and returns a served URL.
+  const response = await fetch(
+    `/api/file/image-upload-local?type=${uploadType}&name=${encodeURIComponent(file.name)}`,
+    {
+      method: "POST",
+      headers: { "Content-Type": file.type },
+      body: file,
+    },
+  );
 
-  return newBlob.url;
+  if (!response.ok) {
+    throw new Error(`Image upload failed with status ${response.status}`);
+  }
+
+  const { url } = (await response.json()) as { url: string };
+  return url;
 };
 
 /**

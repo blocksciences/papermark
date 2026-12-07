@@ -246,13 +246,21 @@ export const authOptions: NextAuthOptions = {
         userId: message.user.id,
       });
 
-      await qstash.publishJSON({
-        url: `${process.env.NEXT_PUBLIC_BASE_URL ?? getMainDomainUrl()}/api/cron/welcome-user`,
-        body: {
-          userId: message.user.id,
-        },
-        delay: 15 * 60,
-      });
+      // Self-hosted: scheduling the welcome email must never fail the
+      // sign-up itself. Upstream awaits this bare; without a valid QStash
+      // token the publish throws and NextAuth aborts the whole sign-in
+      // (CREATE_USER_EVENT_ERROR), bouncing the first user back to /login.
+      try {
+        await qstash.publishJSON({
+          url: `${process.env.NEXT_PUBLIC_BASE_URL ?? getMainDomainUrl()}/api/cron/welcome-user`,
+          body: {
+            userId: message.user.id,
+          },
+          delay: 15 * 60,
+        });
+      } catch (error) {
+        console.error("Failed to schedule welcome-user job:", error);
+      }
     },
   },
 };

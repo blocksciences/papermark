@@ -47,17 +47,11 @@ export const sendEmail = async ({
   const html = await render(react);
   const plainText = toPlainText(html);
 
-  const fromAddress =
-    from ??
-    (marketing
-      ? "Marc from Papermark <marc@updates.papermark.com>"
-      : system
-        ? "Papermark <system@papermark.com>"
-        : verify
-          ? "Papermark <system@verify.papermark.com>"
-          : !!scheduledAt
-            ? "Marc Seitz <marc@papermark.com>"
-            : "Marc from Papermark <marc@papermark.com>");
+  // Self-hosted (DDAT data room): every fallback sender lives on the
+  // deployment's own Resend-verified domain. Upstream's hardcoded
+  // papermark.com senders are rejected by our Resend account
+  // ("domain is not verified"), which silently killed login-code mail.
+  const fromAddress = from ?? "Data Room <invitations@ddatcorp.com>";
 
   try {
     const { data, error } = await resend.emails.send(

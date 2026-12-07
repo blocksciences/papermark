@@ -99,8 +99,20 @@ async function toDataUrl(
 
 async function dominantColor(buffer: Buffer): Promise<string | null> {
   try {
-    // eslint-disable-next-line @typescript-eslint/no-var-requires, @typescript-eslint/no-explicit-any
-    const sharp = require("sharp") as any;
+    const sharpModule = (await import("sharp")) as unknown as {
+      default: (input: Buffer) => {
+        resize: (w: number, h: number, opts: { fit: string }) => {
+          ensureAlpha: () => {
+            raw: () => {
+              toBuffer: (opts: {
+                resolveWithObject: boolean;
+              }) => Promise<{ data: Buffer; info: { channels: number } }>;
+            };
+          };
+        };
+      };
+    };
+    const sharp = sharpModule.default;
     const { data, info } = await sharp(buffer)
       .resize(48, 48, { fit: "inside" })
       .ensureAlpha()

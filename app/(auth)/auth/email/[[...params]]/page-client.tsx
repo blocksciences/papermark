@@ -76,9 +76,13 @@ export default function EmailVerificationClient() {
         return;
       }
 
-      // Redirect to the callback URL
+      // Redirect to the callback URL. This MUST be a full navigation:
+      // the callback is a NextAuth endpoint that sets the session cookie
+      // and 302s onward. An SPA router.push fetches it as an RSC request
+      // and the session never lands in the browser — the user bounces
+      // straight back to /login (paid for 2026-12-07).
       if (data.callbackUrl) {
-        router.push(data.callbackUrl);
+        window.location.href = data.callbackUrl;
       } else {
         // No callback URL in response - stop loading and show error
         setIsLoading(false);

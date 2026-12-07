@@ -17,6 +17,10 @@ export const getS3Client = (storageRegion?: string) => {
 
   return new S3Client({
     endpoint: config.endpoint || undefined,
+    // Self-hosted S3 (custom endpoint) must be addressed path-style;
+    // virtual-host style produces <bucket>.<host> DNS names that do
+    // not exist on the internal network.
+    forcePathStyle: config.endpoint ? true : undefined,
     region: config.region,
     credentials: {
       accessKeyId: config.accessKeyId,
@@ -36,6 +40,10 @@ export const getS3ClientForTeam = async (teamId: string) => {
 
   return new S3Client({
     endpoint: config.endpoint || undefined,
+    // Self-hosted S3 (custom endpoint) must be addressed path-style;
+    // virtual-host style produces <bucket>.<host> DNS names that do
+    // not exist on the internal network.
+    forcePathStyle: config.endpoint ? true : undefined,
     region: config.region,
     credentials: {
       accessKeyId: config.accessKeyId,
@@ -98,6 +106,7 @@ export const getTeamS3ClientAndConfig = async (teamId: string) => {
 
   const client = new S3Client({
     endpoint: config.endpoint || undefined,
+    forcePathStyle: config.endpoint ? true : undefined,
     region: config.region,
     credentials: {
       accessKeyId: config.accessKeyId,

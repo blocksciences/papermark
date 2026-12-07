@@ -293,15 +293,12 @@ export default function AccessForm({
                     "footer.sharedSecurelyVia",
                     "This document is securely shared with you using",
                   )}{" "}
-              <a
-                href="https://www.papermark.com"
-                target="_blank"
-                rel="noopener noreferrer"
+              <span
                 className="font-medium"
                 style={{ color: accessFormTheme.mutedTextColor }}
               >
-                {t("footer.papermark", "Papermark")}
-              </a>
+                {t("footer.papermark", "Data Room")}
+              </span>
               .
             </p>
           ) : null}

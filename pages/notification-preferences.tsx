@@ -318,17 +318,6 @@ export default function NotificationPreferencesPage({
               </div>
             </div>
 
-            <p className="mt-4 text-center text-xs text-muted-foreground/60">
-              Powered by{" "}
-              <a
-                href="https://www.papermark.com"
-                className="underline underline-offset-2 transition-colors hover:text-muted-foreground"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Papermark
-              </a>
-            </p>
           </motion.div>
         </div>
       </div>

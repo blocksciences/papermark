@@ -17,6 +17,16 @@ import { CustomUser } from "@/lib/types";
 
 const VERCEL_DEPLOYMENT = !!process.env.VERCEL_URL;
 
+// The session cookie's name must follow the same rule the middleware's
+// getToken() uses to look for it: "__Secure-" prefix when NEXTAUTH_URL
+// is https. Upstream keys the name to VERCEL_URL only, so off-Vercel the
+// app sets a plain-named cookie the middleware never finds — the
+// sign-in succeeds, the session is invisible, and every page bounces
+// back to /login (paid for 2026-12-07).
+const SECURE_COOKIE =
+  VERCEL_DEPLOYMENT ||
+  (process.env.NEXTAUTH_URL?.startsWith("https://") ?? false);
+
 function getMainDomainUrl(): string {
   if (process.env.NODE_ENV === "development") {
     return process.env.NEXTAUTH_URL || "http://localhost:3000";
@@ -182,13 +192,13 @@ export const authOptions: NextAuthOptions = {
   session: { strategy: "jwt" },
   cookies: {
     sessionToken: {
-      name: `${VERCEL_DEPLOYMENT ? "__Secure-" : ""}next-auth.session-token`,
+      name: `${SECURE_COOKIE ? "__Secure-" : ""}next-auth.session-token`,
       options: {
         httpOnly: true,
         sameSite: "lax",
         path: "/",
         domain: VERCEL_DEPLOYMENT ? ".papermark.com" : undefined,
-        secure: VERCEL_DEPLOYMENT,
+        secure: SECURE_COOKIE,
       },
     },
   },

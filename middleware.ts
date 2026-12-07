@@ -23,6 +23,16 @@ function isAnalyticsPath(path: string) {
 }
 
 function isCustomDomain(host: string) {
+  // Data-room fork (self-hosted): the configured app host is never a custom
+  // (room-viewing) domain, even though it is not a papermark.* host. Without
+  // this, every page on the app host — /login included — is routed to the
+  // custom-domain viewer and 404s.
+  const hostname = host?.split(":")[0]?.toLowerCase().trim();
+  const appHost = process.env.NEXT_PUBLIC_APP_BASE_HOST?.toLowerCase().trim();
+  if (appHost && hostname === appHost) {
+    return false;
+  }
+
   return (
     (process.env.NODE_ENV === "development" &&
       (host?.includes(".local") || host?.includes("papermark.dev"))) ||

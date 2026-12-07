@@ -11,6 +11,7 @@ import { enforceDocumentMemberScope } from "@/lib/api/rbac/guard";
 import { getFeatureFlags } from "@/lib/featureFlags";
 import prisma from "@/lib/prisma";
 import { processVideo } from "@/lib/trigger/optimize-video-files";
+import { convertPdfLocal } from "@/lib/documents/convert-pdf-local";
 import { convertPdfToImageRoute } from "@/lib/trigger/pdf-to-image-route";
 import { CustomUser } from "@/lib/types";
 import { log } from "@/lib/utils";
@@ -224,25 +225,35 @@ export default async function handle(
 
       // trigger document uploaded event to trigger convert-pdf-to-image job
       if (type === "pdf") {
-        await convertPdfToImageRoute.trigger(
-          {
+        if (process.env.LOCAL_CONVERSION === "1") {
+          // Self-hosted: no Trigger.dev worker exists; convert in-process.
+          void convertPdfLocal({
             documentId: documentId,
             documentVersionId: version.id,
             teamId,
-            // docId: version.file.split("/")[1], // Extract doc_xxxx from teamId/doc_xxxx/filename
             versionNumber: version.versionNumber,
-          },
-          {
-            idempotencyKey: `${teamId}-${version.id}`,
-            tags: [
-              `team_${teamId}`,
-              `document_${documentId}`,
-              `version:${version.id}`,
-            ],
-            queue: conversionQueueName(team.plan),
-            concurrencyKey: teamId,
-          },
-        );
+          });
+        } else {
+          await convertPdfToImageRoute.trigger(
+            {
+              documentId: documentId,
+              documentVersionId: version.id,
+              teamId,
+              // docId: version.file.split("/")[1], // Extract doc_xxxx from teamId/doc_xxxx/filename
+              versionNumber: version.versionNumber,
+            },
+            {
+              idempotencyKey: `${teamId}-${version.id}`,
+              tags: [
+                `team_${teamId}`,
+                `document_${documentId}`,
+                `version:${version.id}`,
+              ],
+              queue: conversionQueueName(team.plan),
+              concurrencyKey: teamId,
+            },
+          );
+        }
       }
 
       res.status(200).json({ id: documentId });

@@ -7,6 +7,7 @@ import { getServerSession } from "next-auth/next";
 import { errorhandler } from "@/lib/errorHandler";
 import prisma from "@/lib/prisma";
 import type { convertFilesToPdfTask } from "@/ee/features/conversions/lib/trigger/convert-files";
+import { convertPdfLocal } from "@/lib/documents/convert-pdf-local";
 import { convertPdfToImageRoute } from "@/lib/trigger/pdf-to-image-route";
 import { CustomUser } from "@/lib/types";
 import { getExtension, log, serializeFileSize } from "@/lib/utils";
@@ -157,24 +158,33 @@ export default async function handle(
       }
 
       if (type === "pdf") {
-        await convertPdfToImageRoute.trigger(
-          {
+        if (process.env.LOCAL_CONVERSION === "1") {
+          // Self-hosted: no Trigger.dev worker exists; convert in-process.
+          void convertPdfLocal({
             documentId: document.id,
             documentVersionId: document.versions[0].id,
             teamId,
-            // docId: fileUrl.split("/")[1],
-          },
-          {
-            idempotencyKey: `${teamId}-${document.versions[0].id}`,
-            tags: [
-              `team_${teamId}`,
-              `document_${document.id}`,
-              `version:${document.versions[0].id}`,
-            ],
-            queue: conversionQueueName(team.plan),
-            concurrencyKey: teamId,
-          },
-        );
+          });
+        } else {
+          await convertPdfToImageRoute.trigger(
+            {
+              documentId: document.id,
+              documentVersionId: document.versions[0].id,
+              teamId,
+              // docId: fileUrl.split("/")[1],
+            },
+            {
+              idempotencyKey: `${teamId}-${document.versions[0].id}`,
+              tags: [
+                `team_${teamId}`,
+                `document_${document.id}`,
+                `version:${document.versions[0].id}`,
+              ],
+              queue: conversionQueueName(team.plan),
+              concurrencyKey: teamId,
+            },
+          );
+        }
       }
 
       return res.status(201).json(serializeFileSize(document));

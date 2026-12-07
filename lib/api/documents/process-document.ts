@@ -9,6 +9,7 @@ import { DocumentData } from "@/lib/documents/create-document";
 import { getFeatureFlags } from "@/lib/featureFlags";
 import prisma from "@/lib/prisma";
 import { processVideo } from "@/lib/trigger/optimize-video-files";
+import { convertPdfLocal } from "@/lib/documents/convert-pdf-local";
 import { convertPdfToImageRoute } from "@/lib/trigger/pdf-to-image-route";
 import { getExtension } from "@/lib/utils";
 import { isMarkdownFile } from "@/lib/utils/get-content-type";
@@ -214,23 +215,32 @@ export const processDocument = async ({
 
   // skip triggering convert-pdf-to-image job for "notion" / "excel" documents
   if (type === "pdf") {
-    await convertPdfToImageRoute.trigger(
-      {
+    if (process.env.LOCAL_CONVERSION === "1") {
+      // Self-hosted: no Trigger.dev worker exists; convert in-process.
+      void convertPdfLocal({
         documentId: document.id,
         documentVersionId: document.versions[0].id,
         teamId,
-      },
-      {
-        idempotencyKey: `${teamId}-${document.versions[0].id}`,
-        tags: [
-          `team_${teamId}`,
-          `document_${document.id}`,
-          `version:${document.versions[0].id}`,
-        ],
-        queue: conversionQueueName(teamPlan),
-        concurrencyKey: teamId,
-      },
-    );
+      });
+    } else {
+      await convertPdfToImageRoute.trigger(
+        {
+          documentId: document.id,
+          documentVersionId: document.versions[0].id,
+          teamId,
+        },
+        {
+          idempotencyKey: `${teamId}-${document.versions[0].id}`,
+          tags: [
+            `team_${teamId}`,
+            `document_${document.id}`,
+            `version:${document.versions[0].id}`,
+          ],
+          queue: conversionQueueName(teamPlan),
+          concurrencyKey: teamId,
+        },
+      );
+    }
   }
 
   if (type === "sheet" && enableExcelAdvancedMode) {

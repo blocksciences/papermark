@@ -270,3 +270,41 @@ export const sendConversationTeamMemberNotificationTask = task({
     return;
   },
 });
+
+// Added 2026-12-07 (clean-room repair): lib/trigger/conversation-message-
+// notification.ts re-exports a mention-notification task from this module,
+// but it was not shipped. Implemented from the sibling tasks' observable
+// pattern: forward the payload to the internal mention-notification job
+// endpoint, which owns the actual email send.
+export const sendConversationMentionNotificationTask = task({
+  id: "send-conversation-mention-notification",
+  retry: { maxAttempts: 3 },
+  run: async (payload: NotificationPayload) => {
+    try {
+      const response = await fetch(
+        `${process.env.NEXT_PUBLIC_BASE_URL}/api/jobs/send-conversation-mention-notification`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${process.env.INTERNAL_API_KEY}`,
+          },
+          body: JSON.stringify(payload),
+        },
+      );
+
+      if (!response.ok) {
+        logger.error("Failed to send mention notifications", {
+          conversationId: payload.conversationId,
+          teamId: payload.teamId,
+          error: await response.text(),
+        });
+      }
+    } catch (error) {
+      logger.error("Error sending mention notifications", {
+        teamId: payload.teamId,
+        error,
+      });
+    }
+  },
+});

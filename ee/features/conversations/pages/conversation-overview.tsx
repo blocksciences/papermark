@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useTeam } from "@/context/team-context";
 import { PlanEnum } from "@/ee/stripe/constants";
 import { ConversationListItem } from "@/ee/features/conversations/components/dashboard/conversation-list-item";
+import ConversationDetailPage from "@/ee/features/conversations/pages/conversation-detail";
 import { ConversationsNotEnabledBanner } from "@/ee/features/conversations/components/dashboard/conversations-not-enabled-banner";
 import {
   BookOpenCheckIcon,
@@ -62,7 +63,21 @@ export interface ConversationSummary {
   };
 }
 
-export default function DataroomConversationsPage() {
+// The [conversationId] route renders this component with
+// initialConversationId set; the detail page reads the id from the router
+// itself, so the overview just delegates in that case.
+export default function ConversationOverview({
+  initialConversationId,
+}: {
+  initialConversationId?: string;
+} = {}) {
+  if (initialConversationId) {
+    return <ConversationDetailPage />;
+  }
+  return <DataroomConversationsPage />;
+}
+
+function DataroomConversationsPage() {
   const router = useRouter();
   const { limits, error: limitsError, loading: limitsLoading } = useLimits();
   const { dataroom } = useDataroom();

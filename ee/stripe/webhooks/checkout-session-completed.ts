@@ -41,8 +41,17 @@ export async function checkoutSessionCompleted(
   );
   const priceId = subscription.items.data[0].price.id;
   const subscriptionId = subscription.id;
-  const subscriptionStart = new Date(subscription.current_period_start * 1000);
-  const subscriptionEnd = new Date(subscription.current_period_end * 1000);
+  // Clients pin API 2024-06-20, whose subscription shape carries
+  // current_period_*; the installed SDK types describe a newer shape, so
+  // read the legacy fields through a narrow cast (values unchanged).
+  const legacySubscription = subscription as unknown as {
+    current_period_start: number;
+    current_period_end: number;
+  };
+  const subscriptionStart = new Date(
+    legacySubscription.current_period_start * 1000,
+  );
+  const subscriptionEnd = new Date(legacySubscription.current_period_end * 1000);
   const quantity = subscription.items.data[0].quantity;
 
   console.log("subscription", subscription);

@@ -73,7 +73,14 @@ export async function handleRoute(req: NextApiRequest, res: NextApiResponse) {
       // Use the actual current_period_end from Stripe, ensuring pause starts at next billing cycle
       // Never allow retroactive pausing - pauseStartsAt must be in the future
       const now = new Date();
-      const stripePeriodEnd = new Date(subscription.current_period_end * 1000);
+      // Clients pin API 2024-06-20, whose subscription shape carries
+      // current_period_end; the installed SDK types describe a newer
+      // shape, so read it through a narrow cast (value unchanged).
+      const stripePeriodEnd = new Date(
+        (
+          subscription as unknown as { current_period_end: number }
+        ).current_period_end * 1000,
+      );
       const pauseStartsAt = stripePeriodEnd > now ? stripePeriodEnd : now;
 
       const pauseEndsAt = new Date(pauseStartsAt);

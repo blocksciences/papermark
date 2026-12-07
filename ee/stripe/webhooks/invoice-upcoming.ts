@@ -22,13 +22,23 @@ export async function invoiceUpcoming(
     return res.status(200).json({ received: true });
   }
 
-  // Check if this is a yearly subscription
+  // Check if this is a yearly subscription. Webhook payloads arrive in
+  // the pinned 2024-06-20 shape, whose invoice line items carry a direct
+  // `price`; the installed SDK types describe a newer shape, so read it
+  // through a narrow cast (values unchanged).
   const hasYearlyPlan = lineItems.some((item) => {
-    if (item.price && item.price.recurring) {
+    const price = (
+      item as unknown as {
+        price?: {
+          recurring?: { interval: string; interval_count: number } | null;
+        } | null;
+      }
+    ).price;
+    if (price && price.recurring) {
       return (
-        item.price.recurring.interval === "year" ||
-        (item.price.recurring.interval === "month" &&
-          item.price.recurring.interval_count === 12)
+        price.recurring.interval === "year" ||
+        (price.recurring.interval === "month" &&
+          price.recurring.interval_count === 12)
       );
     }
     return false;

@@ -23,6 +23,28 @@ export const rateLimiters = {
     enableProtection: true,
     analytics: true,
   }),
+
+  // Bulk link imports (added 2026-12-07, clean-room repair: imported by
+  // pages/api/teams/[teamId]/links/bulk-import.ts but not shipped).
+  // Imports are heavy batch operations, so keep them on the same
+  // conservative budget as billing.
+  bulkLinkImport: new Ratelimit({
+    redis,
+    limiter: Ratelimit.slidingWindow(10, "20 m"),
+    prefix: "rl:bulk-link-import",
+    enableProtection: true,
+    analytics: true,
+  }),
+
+  // Domain verification checks (added 2026-12-07, same basis: imported by
+  // the custom-domain verify route but not shipped).
+  domainVerification: new Ratelimit({
+    redis,
+    limiter: Ratelimit.slidingWindow(10, "20 m"),
+    prefix: "rl:domain-verification",
+    enableProtection: true,
+    analytics: true,
+  }),
 };
 
 /**

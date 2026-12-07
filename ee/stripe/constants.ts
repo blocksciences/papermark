@@ -1,3 +1,5 @@
+import type { Currency } from "./currency";
+
 export enum PlanEnum {
   Pro = "Pro",
   Business = "Business",
@@ -30,6 +32,8 @@ export interface Feature {
   usersIncluded?: number;
   isHighlighted?: boolean;
   isNotIncluded?: boolean;
+  /** Alternate feature ids that satisfy the same entitlement. */
+  aliasIds?: string[];
 }
 
 export interface PlanFeatures {
@@ -245,6 +249,8 @@ interface FeatureOptions {
   includeFeatures?: string[];
   highlightFeatures?: string[];
   showDataRoomsPlus?: boolean;
+  /** Display currency for price-sensitive feature copy. */
+  currency?: Currency;
 }
 
 export function getPlanFeatures(

@@ -102,7 +102,33 @@ export function isUpgradedCustomer(
   return isUpgradedUser;
 }
 
-export const PLANS = [
+// Plan/price types (added 2026-12-07, clean-room repair): the billing
+// modals read an optional USD amount alongside the default-currency
+// amount, so the price shape carries `amountUsd` as optional. All current
+// entries omit it and fall back to `amount`.
+export interface PlanPriceIds {
+  test: { old: string; new: string };
+  production: { old: string; new: string };
+}
+
+export interface PlanPrice {
+  amount: number;
+  amountUsd?: number;
+  unitPrice: number;
+  priceIds: PlanPriceIds;
+}
+
+export interface Plan {
+  name: string;
+  slug: string;
+  minQuantity: number;
+  price: {
+    monthly: PlanPrice;
+    yearly: PlanPrice;
+  };
+}
+
+export const PLANS: Plan[] = [
   {
     name: "Pro",
     slug: "pro",

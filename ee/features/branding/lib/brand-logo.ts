@@ -7,6 +7,13 @@ export type ResolvedBrandLogo =
   | { kind: "papermark" }
   | { kind: "none" };
 
+// The brand fields the logo cache and resolver read (added 2026-12-07;
+// contract observed in lib/redis/brand-logo-cache.ts).
+export type BrandLogoFields = {
+  logo?: string | null;
+  hideLogo?: boolean | null;
+};
+
 export function resolveBrandLogo(brand?: {
   logo?: string | null;
   hideLogo?: boolean | null;

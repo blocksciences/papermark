@@ -3,6 +3,9 @@ import { decodeHTML } from "entities";
 
 import { MAX_MESSAGE_LENGTH } from "@/lib/constants";
 
+// Re-exported so conversation UI modules can import the limit from here.
+export { MAX_MESSAGE_LENGTH };
+
 const plainTextSanitizeConfig = {
   allowedTags: [],
   allowedAttributes: {},

@@ -1,7 +1,8 @@
 import { DataroomFolder, Document, DocumentVersion } from "@prisma/client";
 import ExcelJS from "exceljs";
 
-import { LinkWithDataroom } from "../types";
+// (LinkWithDataroom import removed 2026-12-07: generateDataroomIndex now
+// takes the narrower DataroomIndexSource its callers actually construct.)
 import {
   DataroomIndex,
   DataroomIndexEntry,
@@ -12,6 +13,24 @@ interface GenerateIndexOptions {
   format?: IndexFileFormat;
   baseUrl?: string;
   showHierarchicalIndex?: boolean;
+}
+
+/**
+ * The exact input shape generateDataroomIndex consumes (added 2026-12-07,
+ * clean-room repair): the generate-index API routes construct this object
+ * from a link query and annotate it with this type. The generator only
+ * reads `id` and the `dataroom` fields below.
+ */
+export interface DataroomIndexSource {
+  id: string;
+  dataroom: {
+    id: string;
+    name: string;
+    createdAt: Date;
+    lastUpdatedAt: Date;
+    folders: DataroomFolder[];
+    documents: DataroomDocumentWithVersion[];
+  };
 }
 
 interface DataroomDocumentWithVersion {
@@ -47,7 +66,7 @@ const formatBytes = (bytes: number): number => {
 };
 
 export async function generateDataroomIndex(
-  link: LinkWithDataroom,
+  link: DataroomIndexSource,
   options: GenerateIndexOptions = {},
 ): Promise<{ data: Buffer; filename: string; mimeType: string }> {
   const { format = "excel", baseUrl, showHierarchicalIndex = false } = options;

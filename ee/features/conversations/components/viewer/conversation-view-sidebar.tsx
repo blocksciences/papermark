@@ -57,6 +57,9 @@ export type ConversationSidebarProps = {
   viewId: string;
   dataroomId?: string;
   documentId?: string;
+  /** Display names for the sidebar header (passed by the viewer nav). */
+  dataroomName?: string;
+  documentName?: string;
   pageNumber?: number;
   viewerId?: string;
   isEnabled?: boolean;

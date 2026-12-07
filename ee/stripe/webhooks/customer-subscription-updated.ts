@@ -54,8 +54,15 @@ export async function customerSubsciptionUpdated(
 
   const newPlan = plan.slug;
   const subscriptionId = subscriptionUpdated.id;
-  const startsAt = new Date(subscriptionUpdated.current_period_start * 1000);
-  const endsAt = new Date(subscriptionUpdated.current_period_end * 1000);
+  // Webhook payloads arrive in the pinned 2024-06-20 shape, which carries
+  // current_period_*; the installed SDK types describe a newer shape, so
+  // read the legacy fields through a narrow cast (values unchanged).
+  const legacySubscription = subscriptionUpdated as unknown as {
+    current_period_start: number;
+    current_period_end: number;
+  };
+  const startsAt = new Date(legacySubscription.current_period_start * 1000);
+  const endsAt = new Date(legacySubscription.current_period_end * 1000);
   const quantity = subscriptionUpdated.items.data[0].quantity;
 
   let teamPlan = team.plan;

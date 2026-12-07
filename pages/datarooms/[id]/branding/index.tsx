@@ -2048,7 +2048,7 @@ export default function DataroomBrandPage() {
                 <BrandingPreviewChrome
                   name="dataroom-view"
                   basePath="/room_ppreview_demo"
-                  urlLabel="papermark.com/dataroom/..."
+                  urlLabel="rooms.neuracells.com/dataroom/..."
                   params={buildRoomPreviewParams()}
                 />
               </TabsContent>
@@ -2060,7 +2060,7 @@ export default function DataroomBrandPage() {
                 <BrandingPreviewChrome
                   name="document-view"
                   basePath="/nav_ppreview_demo"
-                  urlLabel="papermark.com/view/..."
+                  urlLabel="rooms.neuracells.com/view/..."
                   params={{
                     brandColor: debouncedBrandColor,
                     accentColor: debouncedAccentColor,
@@ -2076,7 +2076,7 @@ export default function DataroomBrandPage() {
                 <BrandingPreviewChrome
                   name="access-screen"
                   basePath="/entrance_ppreview_demo"
-                  urlLabel="papermark.com/view/..."
+                  urlLabel="rooms.neuracells.com/view/..."
                   params={{
                     brandColor: debouncedBrandColor,
                     accentColor: debouncedAccentColor,

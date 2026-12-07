@@ -34,6 +34,12 @@ export class MultiRegionS3Store extends S3Store {
         secretAccessKey: euConfig.secretAccessKey,
       },
     };
+    // Self-hosted S3 (custom endpoint): route to it path-style. Upstream
+    // never set this — its clients silently targeted real AWS.
+    if (euConfig.endpoint) {
+      superS3Config.endpoint = euConfig.endpoint;
+      superS3Config.forcePathStyle = true;
+    }
 
     super({
       partSize: 8 * 1024 * 1024, // 8MiB parts
@@ -52,6 +58,10 @@ export class MultiRegionS3Store extends S3Store {
         secretAccessKey: euConfig.secretAccessKey,
       },
     };
+    if (euConfig.endpoint) {
+      euS3Config.endpoint = euConfig.endpoint;
+      euS3Config.forcePathStyle = true;
+    }
 
     this.euClient = new S3(euS3Config);
 
@@ -68,6 +78,10 @@ export class MultiRegionS3Store extends S3Store {
           secretAccessKey: this.usConfig.secretAccessKey,
         },
       };
+      if (this.usConfig.endpoint) {
+        usS3Config.endpoint = this.usConfig.endpoint;
+        usS3Config.forcePathStyle = true;
+      }
 
       this.usClient = new S3(usS3Config);
     } catch (error) {

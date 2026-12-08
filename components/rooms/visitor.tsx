@@ -33,6 +33,7 @@ export default function RoomVisitor({ linkId }: { linkId: string }) {
     canDownload?: boolean;
     assignmentId: string;
   } | null>(null);
+  const [currentFolderId, setCurrentFolderId] = useState<string | null>(null);
   const load = useCallback(async () => {
     const value = await roomApi<SharedRoom>(
       "/shared/" + encodeURIComponent(linkId),
@@ -160,53 +161,208 @@ export default function RoomVisitor({ linkId }: { linkId: string }) {
       setBusy(false);
     }
   }
-  function renderFolder(parentId: string | null = null): React.ReactNode {
+  function folderItemCount(folderId: string): number {
+    if (!room?.folders || !room.documents) return 0;
+    const childFolders = room.folders.filter((f) => f.parentId === folderId);
+    const docs = room.documents.filter((d) => d.folderId === folderId).length;
+    return (
+      docs +
+      childFolders.reduce((sum, f) => sum + 1 + folderItemCount(f.id), 0)
+    );
+  }
+  function folderChain(folderId: string | null) {
+    const chain: { id: string; name: string }[] = [];
+    let cursor = folderId;
+    while (cursor && room?.folders) {
+      const folder = room.folders.find((f) => f.id === cursor);
+      if (!folder) break;
+      chain.unshift({ id: folder.id, name: folder.name });
+      cursor = folder.parentId;
+    }
+    return chain;
+  }
+  function renderSidebarFolders(parentId: string | null, depth: number) {
     if (!room?.folders || !room.documents) return null;
     const tree = { folders: room.folders, documents: room.documents };
-    const items = roomItems(tree, parentId);
+    const folders = roomItems(tree, parentId).filter(
+      (item) => item.type === "folder",
+    );
+    if (!folders.length) return null;
     return (
-      <ul className="space-y-3 border-l border-gray-200 pl-4">
-        {items.map((item) => {
-          const folder = tree.folders.find(
-            (f) => item.type === "folder" && f.id === item.id,
-          );
-          const assignment = tree.documents.find(
-            (d) => item.type === "document" && d.id === item.id,
-          );
+      <ul className={depth > 0 ? "mt-1 space-y-1 pl-4" : "space-y-1"}>
+        {folders.map((item) => {
+          const folder = tree.folders.find((f) => f.id === item.id)!;
+          const active = currentFolderId === folder.id;
           return (
-            <li key={item.type + item.id} className="space-y-2">
-              {folder ? (
-                <>
-                  <strong>{folder.name}</strong>
-                  {renderFolder(folder.id)}
-                </>
-              ) : assignment ? (
-                <>
-                  <button
-                    className="text-left underline disabled:opacity-40"
-                    disabled={busy}
-                    onClick={() => void open(assignment)}
-                  >
-                    {assignment.document.name}{" "}
-                    <small>({assignment.document.type ?? "file"})</small>
-                  </button>
-                  {assignment.canDownload === true && (
-                    <button
-                      className={button + " ml-3"}
-                      disabled={busy}
-                      aria-label={"Download " + assignment.document.name}
-                      onClick={() => void download(assignment)}
-                    >
-                      Download
-                    </button>
-                  )}
-                </>
-              ) : null}
+            <li key={folder.id}>
+              <button
+                className={
+                  "flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm " +
+                  (active
+                    ? "bg-gray-100 font-medium text-gray-950"
+                    : "text-gray-700 hover:bg-gray-50")
+                }
+                onClick={() => setCurrentFolderId(folder.id)}
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  className="h-4 w-4 shrink-0 text-gray-500"
+                  aria-hidden="true"
+                >
+                  <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+                </svg>
+                <span className="truncate">{folder.name}</span>
+              </button>
+              {renderSidebarFolders(folder.id, depth + 1)}
             </li>
           );
         })}
-        {!items.length && <li className="text-gray-500">Empty</li>}
       </ul>
+    );
+  }
+  function renderBrowser() {
+    if (!room?.folders || !room.documents) return null;
+    const tree = { folders: room.folders, documents: room.documents };
+    const items = roomItems(tree, currentFolderId);
+    const chain = folderChain(currentFolderId);
+    return (
+      <div className="flex flex-col gap-6 md:flex-row">
+        <nav
+          aria-label="Room folders"
+          className="w-full shrink-0 md:w-60"
+        >
+          <button
+            className={
+              "mb-1 flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm " +
+              (currentFolderId === null
+                ? "bg-gray-100 font-medium text-gray-950"
+                : "text-gray-700 hover:bg-gray-50")
+            }
+            onClick={() => setCurrentFolderId(null)}
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              className="h-4 w-4 shrink-0 text-gray-500"
+              aria-hidden="true"
+            >
+              <path d="M3 10.5 12 3l9 7.5V20a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 20z" />
+            </svg>
+            Home
+          </button>
+          {renderSidebarFolders(null, 0)}
+        </nav>
+        <section aria-label="Folder contents" className="min-w-0 flex-1">
+          <p className="mb-4 flex flex-wrap items-center gap-1 text-sm text-gray-500">
+            <button
+              className="hover:text-gray-900"
+              onClick={() => setCurrentFolderId(null)}
+            >
+              Home
+            </button>
+            {chain.map((crumb) => (
+              <span key={crumb.id} className="flex items-center gap-1">
+                <span aria-hidden="true">›</span>
+                <button
+                  className="hover:text-gray-900"
+                  onClick={() => setCurrentFolderId(crumb.id)}
+                >
+                  {crumb.name}
+                </button>
+              </span>
+            ))}
+          </p>
+          <div className="space-y-3">
+            {items.map((item) => {
+              const folder = tree.folders.find(
+                (f) => item.type === "folder" && f.id === item.id,
+              );
+              const assignment = tree.documents.find(
+                (d) => item.type === "document" && d.id === item.id,
+              );
+              if (folder) {
+                const count = folderItemCount(folder.id);
+                return (
+                  <button
+                    key={"folder" + folder.id}
+                    className="flex w-full items-center gap-4 rounded-xl border border-gray-200 bg-white px-5 py-4 text-left shadow-sm transition hover:border-gray-300 hover:shadow"
+                    onClick={() => setCurrentFolderId(folder.id)}
+                  >
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.5"
+                      className="h-9 w-9 shrink-0 text-gray-400"
+                      aria-hidden="true"
+                    >
+                      <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+                    </svg>
+                    <span>
+                      <span className="block font-medium text-gray-950">
+                        {folder.name}
+                      </span>
+                      <span className="block text-sm text-gray-500">
+                        {count} {count === 1 ? "item" : "items"}
+                      </span>
+                    </span>
+                  </button>
+                );
+              }
+              if (assignment) {
+                const typeLabel = (
+                  assignment.document.type ?? "file"
+                ).toUpperCase();
+                return (
+                  <div
+                    key={"doc" + assignment.id}
+                    className="flex w-full items-center gap-4 rounded-xl border border-gray-200 bg-white px-5 py-4 shadow-sm transition hover:border-gray-300 hover:shadow"
+                  >
+                    <button
+                      className="flex min-w-0 flex-1 items-center gap-4 text-left disabled:opacity-40"
+                      disabled={busy}
+                      onClick={() => void open(assignment)}
+                    >
+                      <span className="flex h-10 w-9 shrink-0 items-center justify-center rounded border border-gray-300 text-[10px] font-bold tracking-wide text-gray-600">
+                        {typeLabel.slice(0, 4)}
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block truncate font-medium text-gray-950">
+                          {assignment.document.name}
+                        </span>
+                        <span className="block text-sm text-gray-500">
+                          {typeLabel} document
+                        </span>
+                      </span>
+                    </button>
+                    {assignment.canDownload === true && (
+                      <button
+                        className={button + " shrink-0"}
+                        disabled={busy}
+                        aria-label={"Download " + assignment.document.name}
+                        onClick={() => void download(assignment)}
+                      >
+                        Download
+                      </button>
+                    )}
+                  </div>
+                );
+              }
+              return null;
+            })}
+            {!items.length && (
+              <p className="rounded-xl border border-dashed border-gray-300 px-5 py-8 text-center text-sm text-gray-500">
+                This folder is empty.
+              </p>
+            )}
+          </div>
+        </section>
+      </div>
     );
   }
   const brand = room?.brand ?? null;
@@ -354,8 +510,10 @@ export default function RoomVisitor({ linkId }: { linkId: string }) {
         </form>
       ) : room?.folders && room.documents ? (
         <>
-          <p>Access granted{room.email ? " for " + room.email : ""}.</p>
-          <section aria-label="Room contents">{renderFolder()}</section>
+          <p className="text-sm text-gray-500">
+            Access granted{room.email ? " for " + room.email : ""}.
+          </p>
+          {renderBrowser()}
           {room.verified ? (
             <RoomCommunity
               linkId={linkId}

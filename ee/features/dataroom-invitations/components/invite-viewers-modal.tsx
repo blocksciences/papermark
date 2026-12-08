@@ -197,6 +197,16 @@ export function InviteViewersModal({
     }
   }, [open, linkId, availableLinks]);
 
+  // The reset effects above only run while the modal is closed, so
+  // when the link list finishes loading with the modal already open,
+  // select the first link here — otherwise the picker sits empty and
+  // Send has nothing to attach the invitation to.
+  useEffect(() => {
+    if (open && !linkId && !selectedLinkId && availableLinks.length > 0) {
+      setSelectedLinkId(availableLinks[0].id);
+    }
+  }, [open, linkId, selectedLinkId, availableLinks]);
+
   const selectedLink = availableLinks.find(
     (link) => link.id === selectedLinkId,
   );

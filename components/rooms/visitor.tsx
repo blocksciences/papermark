@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useCallback, useEffect, useState } from "react";
+import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 
 import { RoomDocument, SharedRoom, roomItems } from "@/lib/rooms/types";
 
@@ -34,6 +34,15 @@ export default function RoomVisitor({ linkId }: { linkId: string }) {
     assignmentId: string;
   } | null>(null);
   const [currentFolderId, setCurrentFolderId] = useState<string | null>(null);
+  const viewerRef = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    if (opened) {
+      viewerRef.current?.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      });
+    }
+  }, [opened]);
   const load = useCallback(async () => {
     const value = await roomApi<SharedRoom>(
       "/shared/" + encodeURIComponent(linkId),
@@ -276,6 +285,10 @@ export default function RoomVisitor({ linkId }: { linkId: string }) {
                 </button>
               </span>
             ))}
+          </p>
+          <p className="mb-3 text-xs text-gray-400">
+            Select a document to read it — it opens in the viewer at the
+            bottom of this page.
           </p>
           <div className="space-y-3">
             {items.map((item) => {
@@ -524,7 +537,14 @@ export default function RoomVisitor({ linkId }: { linkId: string }) {
             <p>Questions and FAQs require a verified email address.</p>
           )}
           {opened && (
-            <section className="space-y-3" aria-label="Document viewer">
+            <section
+              className="scroll-mt-6 space-y-3"
+              aria-label="Document viewer"
+              ref={viewerRef}
+            >
+              <p className="text-sm font-medium uppercase tracking-wide text-gray-400">
+                Document viewer
+              </p>
               <h2 className="text-xl font-semibold">{opened.name}</h2>
               <button className={button} onClick={() => setOpened(null)}>
                 Close document

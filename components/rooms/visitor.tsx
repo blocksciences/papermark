@@ -208,8 +208,11 @@ export default function RoomVisitor({ linkId }: { linkId: string }) {
                 className={
                   "flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm " +
                   (active
-                    ? "bg-gray-100 font-medium text-gray-950"
+                    ? "font-medium text-white"
                     : "text-gray-700 hover:bg-gray-50")
+                }
+                style={
+                  active ? { backgroundColor: brandColor } : undefined
                 }
                 onClick={() => setCurrentFolderId(folder.id)}
               >
@@ -241,14 +244,19 @@ export default function RoomVisitor({ linkId }: { linkId: string }) {
       <div className="flex flex-col gap-6 md:flex-row">
         <nav
           aria-label="Room folders"
-          className="w-full shrink-0 md:w-60"
+          className="h-fit w-full shrink-0 rounded-xl border border-gray-200 bg-white p-2 shadow-sm md:w-60"
         >
           <button
             className={
               "mb-1 flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm " +
               (currentFolderId === null
-                ? "bg-gray-100 font-medium text-gray-950"
+                ? "font-medium text-white"
                 : "text-gray-700 hover:bg-gray-50")
+            }
+            style={
+              currentFolderId === null
+                ? { backgroundColor: brandColor }
+                : undefined
             }
             onClick={() => setCurrentFolderId(null)}
           >
@@ -341,7 +349,10 @@ export default function RoomVisitor({ linkId }: { linkId: string }) {
                       disabled={busy}
                       onClick={() => void open(assignment)}
                     >
-                      <span className="flex h-10 w-9 shrink-0 items-center justify-center rounded border border-gray-300 text-[10px] font-bold tracking-wide text-gray-600">
+                      <span
+                        className="flex h-10 w-9 shrink-0 items-center justify-center rounded text-[10px] font-bold tracking-wide text-white"
+                        style={{ backgroundColor: brandColor }}
+                      >
                         {typeLabel.slice(0, 4)}
                       </span>
                       <span className="min-w-0">
@@ -355,7 +366,8 @@ export default function RoomVisitor({ linkId }: { linkId: string }) {
                     </button>
                     {assignment.canDownload === true && (
                       <button
-                        className={button + " shrink-0"}
+                        className="shrink-0 rounded px-3 py-2 text-sm font-medium text-white transition hover:opacity-90 disabled:opacity-40"
+                        style={{ backgroundColor: brandColor }}
                         disabled={busy}
                         aria-label={"Download " + assignment.document.name}
                         onClick={() => void download(assignment)}
@@ -382,25 +394,30 @@ export default function RoomVisitor({ linkId }: { linkId: string }) {
   const showBanner =
     !!brand?.banner && brand.banner !== "no-banner";
   const showLogo = !!brand?.logo && !brand.hideLogo;
+  const brandColor = brand?.brandColor ?? "#0e1117";
 
   return (
-    <main className="mx-auto min-h-screen max-w-6xl space-y-7 bg-white px-6 py-10 text-gray-950">
+    <main className="min-h-screen bg-[#f4f5f6] text-gray-950">
+      <div className="mx-auto max-w-6xl space-y-7 px-6 py-10">
       {showBanner && (
         <img
           src={brand!.banner!}
           alt=""
-          className="h-44 w-full rounded-lg object-cover"
+          className="h-44 w-full rounded-2xl object-cover shadow-sm ring-1 ring-gray-900/10"
         />
       )}
       {showLogo && (
         <img src={brand!.logo!} alt="Logo" className="h-12 w-auto" />
       )}
-      <p className="text-sm font-medium">Data Room</p>
+      <p
+        className="text-xs font-semibold uppercase tracking-[0.2em]"
+        style={{ color: brandColor }}
+      >
+        Data Room
+      </p>
       <h1
         className="text-3xl font-semibold"
-        style={
-          brand?.brandColor ? { color: brand.brandColor } : undefined
-        }
+        style={{ color: brandColor }}
       >
         {room?.name ?? "Room access"}
       </h1>
@@ -415,7 +432,7 @@ export default function RoomVisitor({ linkId }: { linkId: string }) {
       {!room && !error && <p>Loading room…</p>}
       {room?.verificationRequired ? (
         <form
-          className="max-w-md space-y-4"
+          className="max-w-md space-y-4 rounded-xl border border-gray-200 bg-white p-6 shadow-sm"
           onSubmit={(event) => void verify(event)}
         >
           <label className="block">
@@ -472,7 +489,7 @@ export default function RoomVisitor({ linkId }: { linkId: string }) {
         </form>
       ) : room?.agreementRequired && room.agreement ? (
         <form
-          className="max-w-2xl space-y-4"
+          className="max-w-2xl space-y-4 rounded-xl border border-gray-200 bg-white p-6 shadow-sm"
           onSubmit={(event) => {
             event.preventDefault();
             setBusy(true);
@@ -528,32 +545,38 @@ export default function RoomVisitor({ linkId }: { linkId: string }) {
           </p>
           {renderBrowser()}
           {room.verified ? (
-            <RoomCommunity
-              linkId={linkId}
-              documents={room.documents}
-              documentId={opened?.assignmentId ?? null}
-            />
+            <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+              <RoomCommunity
+                linkId={linkId}
+                documents={room.documents}
+                documentId={opened?.assignmentId ?? null}
+              />
+            </div>
           ) : (
             <p>Questions and FAQs require a verified email address.</p>
           )}
           {opened && (
             <section
-              className="scroll-mt-6 space-y-3"
+              className="scroll-mt-6 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm"
               aria-label="Document viewer"
               ref={viewerRef}
             >
-              <p className="text-sm font-medium uppercase tracking-wide text-gray-400">
-                Document viewer
-              </p>
-              <h2 className="text-xl font-semibold">{opened.name}</h2>
-              <button className={button} onClick={() => setOpened(null)}>
-                Close document
-              </button>
-              {opened.result.file ? (
-                <>
-                  {opened.canDownload !== false && (
+              <div
+                className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 text-white"
+                style={{ backgroundColor: brandColor }}
+              >
+                <div className="min-w-0">
+                  <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-white/70">
+                    Document viewer
+                  </p>
+                  <h2 className="truncate text-base font-semibold">
+                    {opened.name}
+                  </h2>
+                </div>
+                <div className="flex shrink-0 items-center gap-3">
+                  {opened.result.file && opened.canDownload !== false && (
                     <a
-                      className="ml-4 underline"
+                      className="text-sm text-white/90 underline hover:text-white"
                       target="_blank"
                       rel="noreferrer"
                       href={opened.result.file}
@@ -561,26 +584,37 @@ export default function RoomVisitor({ linkId }: { linkId: string }) {
                       Open file in a new tab
                     </a>
                   )}
-                  <iframe
-                    className="h-[70vh] w-full rounded border"
-                    title={opened.name}
-                    src={
-                      opened.result.file +
-                      (opened.canDownload === false ? "#toolbar=0" : "")
-                    }
-                  />
-                </>
+                  <button
+                    className="rounded border border-white/40 px-3 py-1.5 text-sm text-white transition hover:bg-white/10"
+                    onClick={() => setOpened(null)}
+                  >
+                    Close document
+                  </button>
+                </div>
+              </div>
+              {opened.result.file ? (
+                <iframe
+                  className="block h-[70vh] w-full"
+                  title={opened.name}
+                  src={
+                    opened.result.file +
+                    (opened.canDownload === false ? "#toolbar=0" : "")
+                  }
+                />
               ) : opened.result.sheetData ? (
-                <pre className="overflow-auto rounded border p-4">
+                <pre className="overflow-auto p-4">
                   {JSON.stringify(opened.result.sheetData, null, 2)}
                 </pre>
               ) : (
-                <p>A preview is not available for this file type.</p>
+                <p className="p-5 text-sm text-gray-500">
+                  A preview is not available for this file type.
+                </p>
               )}
             </section>
           )}
         </>
       ) : null}
+      </div>
     </main>
   );
 }

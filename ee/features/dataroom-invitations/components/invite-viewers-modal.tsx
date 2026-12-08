@@ -89,6 +89,19 @@ export function InviteViewersModal({
       dedupingInterval: 10000,
     },
   );
+
+  // Dataroom-level invites (e.g. from the participants page) arrive
+  // with neither a group nor a fixed link: load the room's links so
+  // one can be picked, mirroring the group flow above.
+  const { data: dataroomLinks } = useSWR<LinkOption[]>(
+    !groupId && !linkId && teamId
+      ? `/api/teams/${teamId}/datarooms/${dataroomId}/links`
+      : null,
+    fetcher,
+    {
+      dedupingInterval: 10000,
+    },
+  );
   const { uninvitedEmails, mutate: mutateUninvited } = useUninvitedMembers(
     groupId ? dataroomId : undefined,
     groupId,
@@ -98,6 +111,21 @@ export function InviteViewersModal({
     if (groupId) {
       return (
         groupLinks?.map((link) => {
+          const last5 = link.id.slice(-5);
+          return {
+            id: link.id,
+            name: link.name || `Link #${last5}`,
+            domainId: link.domainId,
+            domainSlug: link.domainSlug,
+            slug: link.slug,
+          };
+        }) ?? []
+      );
+    }
+
+    if (!groupId && !linkId) {
+      return (
+        dataroomLinks?.map((link) => {
           const last5 = link.id.slice(-5);
           return {
             id: link.id,
@@ -121,7 +149,7 @@ export function InviteViewersModal({
           },
         ]
       : [];
-  }, [groupId, groupLinks, linkId]);
+  }, [groupId, groupLinks, dataroomLinks, linkId]);
 
   const [selectedLinkId, setSelectedLinkId] = useState<string | undefined>(
     () => linkId ?? availableLinks[0]?.id,
@@ -200,7 +228,7 @@ export function InviteViewersModal({
       return;
     }
 
-    if (groupId && !selectedLinkId) {
+    if (!linkId && !selectedLinkId) {
       toast.error("Select a link to include in the invitation");
       return;
     }
@@ -231,10 +259,11 @@ export function InviteViewersModal({
       }
     }
 
+    const effectiveLinkId = linkId ?? selectedLinkId;
     const endpoint = groupId
       ? `/api/teams/${teamId}/datarooms/${dataroomId}/groups/${groupId}/invite`
-      : linkId
-        ? `/api/teams/${teamId}/datarooms/${dataroomId}/links/${linkId}/invite`
+      : effectiveLinkId
+        ? `/api/teams/${teamId}/datarooms/${dataroomId}/links/${effectiveLinkId}/invite`
         : null;
 
     if (!endpoint) {
@@ -300,14 +329,14 @@ export function InviteViewersModal({
           <DialogTitle>Invite via email</DialogTitle>
           <p className="text-sm text-muted-foreground">
             Your custom data room link will be shared via email directly from
-            Papermark
+            Data Room
           </p>
         </DialogHeader>
 
         <div className="grid gap-6 overflow-y-auto md:grid-cols-2">
           {/* Left Column - Input Fields */}
           <div className="space-y-4 md:overflow-y-auto md:pr-2">
-            {groupId ? (
+            {!linkId && availableLinks.length > 0 ? (
               <div className="space-y-2">
                 <span className="text-sm font-medium text-muted-foreground">
                   Choose link
@@ -378,14 +407,7 @@ export function InviteViewersModal({
                   : `Enter email addresses (max ${MAX_INVITATION_EMAILS_PER_REQUEST} per request, ${MAX_INVITATION_EMAILS_PER_DAY} per day)`}
               </p>
               <p className="text-xs text-muted-foreground">
-                Contact{" "}
-                <a
-                  href="mailto:support@papermark.com"
-                  className="underline hover:text-foreground"
-                >
-                  support@papermark.com
-                </a>{" "}
-                to increase your sending limits.
+                Contact your administrator to increase your sending limits.
               </p>
             </div>
           </div>
@@ -404,7 +426,7 @@ export function InviteViewersModal({
                 </p>
                 <p>
                   <span className="font-medium text-foreground">From:</span>{" "}
-                  system@papermark.com
+                  Data Room &lt;invitations@ddatcorp.com&gt;
                 </p>
                 <p>
                   <span className="font-medium text-foreground">To:</span>{" "}
@@ -433,11 +455,7 @@ export function InviteViewersModal({
                   <span className="font-semibold text-foreground">
                     {dataroomName}
                   </span>{" "}
-                  dataroom on{" "}
-                  <span className="font-semibold text-foreground">
-                    Papermark
-                  </span>
-                  .
+                  dataroom.
                   <br />
                   The invitation was sent by{" "}
                   <span className="font-semibold text-foreground">
@@ -458,14 +476,13 @@ export function InviteViewersModal({
                   <br />
                   <span className="break-all text-foreground">
                     {selectedLink
-                      ? `https://papermark.com/view/${selectedLink.slug ?? selectedLink.id}`
-                      : "https://papermark.com/view/..."}
+                      ? `${process.env.NEXT_PUBLIC_MARKETING_URL}/view/${selectedLink.slug ?? selectedLink.id}`
+                      : `${process.env.NEXT_PUBLIC_MARKETING_URL}/view/...`}
                   </span>
                 </p>
                 <Separator className="my-2" />
                 <p className="text-xs">
-                  © {new Date().getFullYear()} Papermark, Inc. All rights
-                  reserved.
+                  © {new Date().getFullYear()} Data Room. All rights reserved.
                 </p>
                 <p className="text-xs">
                   This email was intended for{" "}

@@ -18,7 +18,7 @@ import { Footer } from "../../../../../components/emails/shared/footer";
 export default function DataroomViewerInvitation({
   dataroomName = "Example Data Room",
   senderEmail = "sender@example.com",
-  url = "https://app.papermark.com/datarooms/123",
+  url = "https://rooms.neuracells.com",
   recipientEmail = "recipient@example.com",
   customMessage,
 }: {
@@ -31,12 +31,12 @@ export default function DataroomViewerInvitation({
   return (
     <Html>
       <Head />
-      <Preview>View dataroom on Papermark</Preview>
+      <Preview>You are invited to view a dataroom</Preview>
       <Tailwind>
         <Body className="mx-auto my-auto bg-white font-sans">
           <Container className="mx-auto my-10 w-[465px] p-5">
             <Text className="mx-0 mb-8 mt-4 p-0 text-center text-2xl font-normal">
-              <span className="font-bold tracking-tighter">Papermark</span>
+              <span className="font-bold tracking-tighter">Data Room</span>
             </Text>
             <Text className="font-seminbold mx-0 mb-8 mt-4 p-0 text-center text-xl">
               {`View ${dataroomName}`}
@@ -44,8 +44,7 @@ export default function DataroomViewerInvitation({
             <Text className="text-sm leading-6 text-black">Hey!</Text>
             <Text className="text-sm leading-6 text-black">
               You have been invited to view the{" "}
-              <span className="font-semibold">{dataroomName}</span> dataroom on{" "}
-              <span className="font-semibold">Papermark</span>.
+              <span className="font-semibold">{dataroomName}</span> dataroom.
               <br />
               The invitation was sent by{" "}
               <span className="font-semibold">{senderEmail}</span>.
@@ -74,8 +73,7 @@ export default function DataroomViewerInvitation({
             <Hr />
             <Section className="mt-8 text-gray-400">
               <Text className="text-xs">
-                © {new Date().getFullYear()} Papermark, Inc. All rights
-                reserved.
+                © {new Date().getFullYear()} Data Room. All rights reserved.
               </Text>
               <Text className="text-xs">
                 This email was intended for{" "}

@@ -12,9 +12,19 @@ export function inheritsTeamBrand(args: {
   dataroomBrandId?: string | null;
   hasDataroomBrand: boolean;
 }): boolean {
+  // A link-level brand override is resolved as the base brand by the
+  // caller (resolveBaseBrand), so it is returned as-is; keep the
+  // historical behavior for that case.
   if (args.linkBrandId) return false;
-  if (args.dataroomBrandId && args.hasDataroomBrand) return false;
-  return true;
+  // A dataroom that names a team brand uses that brand, even when a
+  // stale custom-brand row lingers from an earlier save.
+  if (args.dataroomBrandId) return true;
+  // Null brandId is the "Custom dataroom brand" sentinel (see
+  // CUSTOM_DATAROOM_BRAND): when a custom-brand row exists it is the
+  // displayed brand — inheriting the team brand here discards the
+  // logo/banner/colors the owner saved on the dataroom branding page.
+  // With no custom row, fall back to the team's default brand.
+  return !args.hasDataroomBrand;
 }
 
 export function resolveDisplayedDataroomBrand(args: {

@@ -4,6 +4,14 @@ import { Prisma } from "@prisma/client";
 import { getServerSession } from "next-auth";
 import { z } from "zod";
 
+import {
+  resolveBaseBrand,
+  teamBrandViewerSelect,
+} from "@/ee/features/branding/lib/resolve-base-brand";
+import {
+  inheritsTeamBrand,
+  resolveDisplayedDataroomBrand,
+} from "@/ee/features/branding/lib/resolve-dataroom-displayed-brand";
 import { authOptions } from "@/lib/auth/auth-options";
 import { verifyDataroomSession } from "@/lib/auth/dataroom-auth";
 import { newId } from "@/lib/id-helper";
@@ -158,6 +166,56 @@ async function tree(roomId: string) {
   return { folders, documents };
 }
 
+// The visitor surface renders the room's own saved brand (logo, banner,
+// colors) — the same resolution as the core viewer (lib/api/links/
+// link-data.ts): a dataroom custom brand wins, then the link/dataroom's
+// named team brand, then the team's default brand. Public fields only.
+async function displayedRoomBrand(link: {
+  brandId: string | null;
+  dataroom: { id: string; brandId: string | null } | null;
+  teamId: string | null;
+}) {
+  if (!link.dataroom || !link.teamId) return null;
+  const dataroomBrand = await prisma.dataroomBrand.findFirst({
+    where: { dataroomId: link.dataroom.id },
+    select: {
+      logo: true,
+      hideLogo: true,
+      banner: true,
+      brandColor: true,
+      accentColor: true,
+      accentButtonColor: true,
+      applyAccentColorToDataroomView: true,
+    },
+  });
+  const teamBrand = await resolveBaseBrand({
+    teamId: link.teamId,
+    linkBrandId: link.brandId,
+    dataroomBrandId: link.dataroom.brandId,
+    select: teamBrandViewerSelect,
+  });
+  const brand = resolveDisplayedDataroomBrand({
+    dataroomBrand,
+    teamBrand,
+    inheritTeamBrand: inheritsTeamBrand({
+      linkBrandId: link.brandId,
+      dataroomBrandId: link.dataroom.brandId,
+      hasDataroomBrand: Boolean(dataroomBrand),
+    }),
+  });
+  if (!brand) return null;
+  return {
+    logo: brand.logo ?? null,
+    hideLogo: brand.hideLogo ?? false,
+    banner: brand.banner ?? null,
+    brandColor: brand.brandColor ?? null,
+    accentColor: brand.accentColor ?? null,
+    accentButtonColor: brand.accentButtonColor ?? null,
+    applyAccentColorToDataroomView:
+      brand.applyAccentColorToDataroomView ?? false,
+  };
+}
+
 // The core owns verification, cookies, identity binding, and view recording.
 // This read surface only exposes the tree after the core dataroom session passes.
 async function shared(request: NextRequest, linkId: string) {
@@ -200,6 +258,7 @@ async function shared(request: NextRequest, linkId: string) {
         emailAuthenticated: link.emailAuthenticated || controlled,
         linkId: link.id,
         dataroomId: link.dataroom.id,
+        brand: await displayedRoomBrand(link),
       },
       { headers: { "Cache-Control": "private, no-store" } },
     );
@@ -228,6 +287,7 @@ async function shared(request: NextRequest, linkId: string) {
         dataroomId: link.dataroom.id,
         viewId: session.viewId,
         email: view.viewerEmail,
+        brand: await displayedRoomBrand(link),
         agreementRequired: true,
         agreement: {
           id: gate.agreement.id,
@@ -252,6 +312,7 @@ async function shared(request: NextRequest, linkId: string) {
       email: view.viewerEmail,
       viewId: session.viewId,
       verified: session.verified && view.verified,
+      brand: await displayedRoomBrand(link),
       ...(await filterRoomTree(await tree(link.dataroom.id), link.id, session)),
     },
     { headers: { "Cache-Control": "private, no-store" } },

@@ -209,10 +209,32 @@ export default function RoomVisitor({ linkId }: { linkId: string }) {
       </ul>
     );
   }
+  const brand = room?.brand ?? null;
+  const showBanner =
+    !!brand?.banner && brand.banner !== "no-banner";
+  const showLogo = !!brand?.logo && !brand.hideLogo;
+
   return (
     <main className="mx-auto min-h-screen max-w-6xl space-y-7 bg-white px-6 py-10 text-gray-950">
+      {showBanner && (
+        <img
+          src={brand!.banner!}
+          alt=""
+          className="h-44 w-full rounded-lg object-cover"
+        />
+      )}
+      {showLogo && (
+        <img src={brand!.logo!} alt="Logo" className="h-12 w-auto" />
+      )}
       <p className="text-sm font-medium">Data Room</p>
-      <h1 className="text-3xl font-semibold">{room?.name ?? "Room access"}</h1>
+      <h1
+        className="text-3xl font-semibold"
+        style={
+          brand?.brandColor ? { color: brand.brandColor } : undefined
+        }
+      >
+        {room?.name ?? "Room access"}
+      </h1>
       {error && (
         <p
           role="alert"

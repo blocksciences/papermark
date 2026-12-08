@@ -42,6 +42,17 @@ export type SharedRoom = Partial<RoomTree> & {
   email?: string | null;
   viewId?: string;
   verified?: boolean;
+  /** The room's displayed brand (logo, banner, colors), resolved the same
+   * way as the core viewer. Null when no brand is saved. */
+  brand?: {
+    logo: string | null;
+    hideLogo: boolean;
+    banner: string | null;
+    brandColor: string | null;
+    accentColor: string | null;
+    accentButtonColor: string | null;
+    applyAccentColorToDataroomView: boolean;
+  } | null;
   agreementRequired?: boolean;
   agreement?: {
     id: string;

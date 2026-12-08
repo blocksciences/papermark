@@ -408,6 +408,19 @@ export function buildAttachmentDispositionForName(filename: string): string {
   return buildContentDisposition(filename, slug);
 }
 
+/**
+ * Build a Content-Disposition `inline` header for a display URL (in-browser
+ * viewer / iframe). Same filename handling as
+ * buildAttachmentDispositionForName, but the browser renders the file
+ * instead of downloading it. Use for view flows only — downloads keep the
+ * `attachment` disposition (stored on the object at upload, or built by
+ * buildAttachmentDispositionForName on the presigned URL).
+ */
+export function buildInlineDispositionForName(filename: string): string {
+  const attachment = buildAttachmentDispositionForName(filename);
+  return attachment.replace(/^attachment;/, "inline;");
+}
+
 export const daysLeft = (
   accountCreationDate: Date,
   maxDays: number,

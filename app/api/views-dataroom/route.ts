@@ -49,6 +49,7 @@ import {
 import { recordLinkView } from "@/lib/tracking/record-link-view";
 import { CustomUser, WatermarkConfigSchema } from "@/lib/types";
 import {
+  buildInlineDispositionForName,
   checkPassword,
   decryptEncrpytedPassword,
   log,
@@ -1375,9 +1376,17 @@ export async function POST(request: NextRequest) {
           documentVersion.type === "image" ||
           documentVersion.type === "video"
         ) {
+          // Display URL, not a download: the stored object carries an
+          // `attachment` disposition from upload, which makes browsers
+          // download (or blank out) an in-viewer iframe instead of
+          // rendering the file. Override to `inline` for this URL only;
+          // downloads keep using the stored attachment disposition.
           documentVersion.file = await getFile({
             data: documentVersion.file,
             type: documentVersion.storageType,
+            responseContentDisposition: buildInlineDispositionForName(
+              documentName ?? "document.pdf",
+            ),
           });
         }
         // For link documents, the file is already a URL, no processing needed

@@ -12,6 +12,7 @@ import { getFeatureFlags } from "@/lib/featureFlags";
 import prisma from "@/lib/prisma";
 import { processVideo } from "@/lib/trigger/optimize-video-files";
 import { convertPdfLocal } from "@/lib/documents/convert-pdf-local";
+import { processVideoLocal } from "@/lib/documents/process-video-local";
 import { convertPdfToImageRoute } from "@/lib/trigger/pdf-to-image-route";
 import { CustomUser } from "@/lib/types";
 import { log } from "@/lib/utils";
@@ -205,22 +206,31 @@ export default async function handle(
 
       const videoMode = videoProcessingMode({ type, contentType });
       if (videoMode) {
-        await processVideo.trigger(
-          {
+        if (process.env.LOCAL_CONVERSION === "1") {
+          // Self-hosted: no Trigger.dev worker exists; process in-process.
+          // processVideoLocal never throws — the upload must not fail here.
+          void processVideoLocal({
             documentVersionId: version.id,
             mode: videoMode,
-          },
-          {
-            idempotencyKey: `${teamId}-${version.id}-${videoMode}`,
-            tags: [
-              `team_${teamId}`,
-              `document_${documentId}`,
-              `version:${version.id}`,
-            ],
-            queue: conversionQueueName(team.plan),
-            concurrencyKey: teamId,
-          },
-        );
+          });
+        } else {
+          await processVideo.trigger(
+            {
+              documentVersionId: version.id,
+              mode: videoMode,
+            },
+            {
+              idempotencyKey: `${teamId}-${version.id}-${videoMode}`,
+              tags: [
+                `team_${teamId}`,
+                `document_${documentId}`,
+                `version:${version.id}`,
+              ],
+              queue: conversionQueueName(team.plan),
+              concurrencyKey: teamId,
+            },
+          );
+        }
       }
 
       // trigger document uploaded event to trigger convert-pdf-to-image job

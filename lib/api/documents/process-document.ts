@@ -10,6 +10,7 @@ import { getFeatureFlags } from "@/lib/featureFlags";
 import prisma from "@/lib/prisma";
 import { processVideo } from "@/lib/trigger/optimize-video-files";
 import { convertPdfLocal } from "@/lib/documents/convert-pdf-local";
+import { processVideoLocal } from "@/lib/documents/process-video-local";
 import { convertPdfToImageRoute } from "@/lib/trigger/pdf-to-image-route";
 import { getExtension } from "@/lib/utils";
 import { isMarkdownFile } from "@/lib/utils/get-content-type";
@@ -195,22 +196,31 @@ export const processDocument = async ({
 
   const videoMode = videoProcessingMode({ type, contentType });
   if (videoMode) {
-    await processVideo.trigger(
-      {
+    if (process.env.LOCAL_CONVERSION === "1") {
+      // Self-hosted: no Trigger.dev worker exists; process in-process.
+      // processVideoLocal never throws — the upload must not fail here.
+      void processVideoLocal({
         documentVersionId: document.versions[0].id,
         mode: videoMode,
-      },
-      {
-        idempotencyKey: `${teamId}-${document.versions[0].id}-${videoMode}`,
-        tags: [
-          `team_${teamId}`,
-          `document_${document.id}`,
-          `version:${document.versions[0].id}`,
-        ],
-        queue: conversionQueueName(teamPlan),
-        concurrencyKey: teamId,
-      },
-    );
+      });
+    } else {
+      await processVideo.trigger(
+        {
+          documentVersionId: document.versions[0].id,
+          mode: videoMode,
+        },
+        {
+          idempotencyKey: `${teamId}-${document.versions[0].id}-${videoMode}`,
+          tags: [
+            `team_${teamId}`,
+            `document_${document.id}`,
+            `version:${document.versions[0].id}`,
+          ],
+          queue: conversionQueueName(teamPlan),
+          concurrencyKey: teamId,
+        },
+      );
+    }
   }
 
   // skip triggering convert-pdf-to-image job for "notion" / "excel" documents

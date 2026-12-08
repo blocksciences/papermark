@@ -56,16 +56,16 @@ export default function Login() {
       <div className="flex w-full justify-center bg-white md:w-[55%] lg:w-[55%]">
         <div className="z-10 mx-5 mt-0 h-fit w-full max-w-md overflow-hidden sm:mx-0 sm:mt-[calc(0.5vh)] md:mt-[calc(1vh)]">
           <div className="items-left flex flex-col space-y-3 px-4 py-6 pt-5 sm:px-12 sm:pt-6">
-            <Link href="https://www.papermark.com" target="_blank">
+            <Link href="https://rooms.neuracells.com" target="_blank">
               <img
-                src="/_static/papermark-logo.svg"
-                alt="Papermark Logo"
+                src="/_static/neura-logo.svg"
+                alt="Neura Logo"
                 className="mb-24 h-7 w-auto self-start sm:mb-20"
               />
             </Link>
             <Link href="/">
               <span className="text-balance text-3xl font-semibold text-gray-900">
-                Welcome to Papermark
+                Welcome to Neura
               </span>
             </Link>
             <h3 className="text-balance text-sm text-gray-800">
@@ -229,9 +229,9 @@ export default function Login() {
             </div>
           </div>
           <p className="mt-10 w-full max-w-md px-4 text-xs text-muted-foreground sm:px-12">
-            By continuing, you agree to Papermark&apos;s{" "}
+            By continuing, you agree to Neura&apos;s{" "}
             <a
-              href="https://www.papermark.com/terms"
+              href="https://rooms.neuracells.com/terms"
               target="_blank"
               rel="noopener noreferrer"
               className="underline"
@@ -240,7 +240,7 @@ export default function Login() {
             </a>{" "}
             and{" "}
             <a
-              href="https://www.papermark.com/privacy"
+              href="https://rooms.neuracells.com/privacy"
               target="_blank"
               rel="noopener noreferrer"
               className="underline"
@@ -273,7 +273,7 @@ export default function Login() {
                 }}
               >
                 <p>
-                  &quot;We raised €50M Fund with Papermark Data Rooms.
+                  &quot;We raised €50M Fund with Neura Data Rooms.
                   <br />
                   Secure, branded, and incredibly easy to use.&quot;
                 </p>

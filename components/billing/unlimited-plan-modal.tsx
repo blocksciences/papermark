@@ -175,7 +175,7 @@ export function UnlimitedPlanModal({
         <div className="-mt-2 text-center text-sm text-muted-foreground">
           <p>The only data room plan on the market with no limits!</p>
           <Link
-            href="https://cal.com/marcseitz/papermark"
+            href="https://cal.com/marcseitz/neura"
             target="_blank"
             className="underline underline-offset-4 hover:text-foreground"
           >

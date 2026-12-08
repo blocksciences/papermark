@@ -193,7 +193,7 @@ export default function AllowBlockListSection({
       <div className="flex flex-col space-y-4">
         <LinkItem
           title="Allow & block list"
-          link="https://www.papermark.com/help/article/allow-list"
+          link="https://rooms.neuracells.com/help/article/allow-list"
           tooltipContent={`Restrict access by allowing or blocking specific viewers. Enter emails or domains${visitorGroups && visitorGroups.length > 0 ? ", or select visitor groups" : ""}.`}
           enabled={enabled}
           isAllowed={isAllowed}
@@ -324,7 +324,7 @@ export default function AllowBlockListSection({
                 className="focus:ring-inset"
                 rows={5}
                 placeholder={`Enter allowed emails/domains separated by comma, semicolon, or new line, e.g.
-marc@papermark.com
+marc@neuracells.com
 @example.org`}
                 value={allowListInput}
                 onChange={handleAllowListChange}
@@ -353,7 +353,7 @@ marc@papermark.com
                 className="focus:ring-inset"
                 rows={5}
                 placeholder={`Enter blocked emails/domains separated by comma, semicolon, or new line, e.g.
-marc@papermark.com
+marc@neuracells.com
 @example.org`}
                 value={denyListInput}
                 onChange={handleDenyListChange}

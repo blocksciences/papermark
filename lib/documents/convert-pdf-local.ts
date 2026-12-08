@@ -6,7 +6,7 @@ import prisma from "@/lib/prisma";
 /**
  * In-process PDF page conversion for self-hosted deployments.
  *
- * Upstream Papermark orchestrates conversion through Trigger.dev Cloud
+ * Upstream Neura orchestrates conversion through Trigger.dev Cloud
  * (lib/trigger/pdf-to-image-route.ts). Trigger Cloud executors cannot
  * reach a self-hosted deployment's private Postgres/S3, and this
  * deployment runs no Trigger worker, so with a placeholder

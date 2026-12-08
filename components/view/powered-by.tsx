@@ -1,5 +1,5 @@
 // De-branded for this self-hosted deployment: upstream renders a
-// "Share docs via Papermark" badge on viewer pages when a link has
+// "Share docs via Neura" badge on viewer pages when a link has
 // the banner enabled. The badge is never shown here; the component
 // keeps its upstream signature so call sites are unchanged.
 

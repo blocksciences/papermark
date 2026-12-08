@@ -1,6 +1,6 @@
 // Custom-domain embeds are served from the customer's domain so the iframe is
 // first-party relative to a host app on the same root domain, letting the
-// session cookie flow. Falls back to the default papermark URL otherwise.
+// session cookie flow. Falls back to the default neura URL otherwise.
 export function getEmbedUrl({
   linkId,
   domain,

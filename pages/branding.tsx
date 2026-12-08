@@ -812,7 +812,7 @@ export default function Branding() {
                 linkText="Click here"
                 content="How to customize document branding?"
                 key="branding"
-                link="https://www.papermark.com/help/article/document-branding"
+                link="https://rooms.neuracells.com/help/article/document-branding"
               >
                 <CircleHelpIcon className="inline-block h-4 w-4 shrink-0 align-text-bottom text-muted-foreground hover:text-foreground" />
               </BadgeTooltip>
@@ -1042,7 +1042,7 @@ export default function Branding() {
                               </Label>
                               <p className="text-xs text-muted-foreground">
                                 Visitors see no logo at all, not even the
-                                Papermark logo.
+                                Neura logo.
                               </p>
                             </div>
                           </div>
@@ -1650,7 +1650,7 @@ export default function Branding() {
                                   <p className="mt-1 text-xs text-muted-foreground">
                                     Link visitors to your own privacy policy at
                                     the bottom of the access screen instead of
-                                    Papermark&apos;s.
+                                    Neura&apos;s.
                                   </p>
                                 </div>
                                 <Switch
@@ -1696,7 +1696,7 @@ export default function Branding() {
                                     >
                                       custom domain
                                     </Link>
-                                    . Links on papermark.com keep the default
+                                    . Links on neuracells.com keep the default
                                     privacy policy.
                                   </p>
                                 </div>

@@ -1051,10 +1051,10 @@ async function sendEmailNotification({
       });
       downloadUrl = link
         ? `${constructLinkUrl(link)}/downloads`
-        : `${process.env.NEXT_PUBLIC_MARKETING_URL || "https://www.papermark.com"}/view/${linkId}/downloads`;
+        : `${process.env.NEXT_PUBLIC_MARKETING_URL || "https://rooms.neuracells.com"}/view/${linkId}/downloads`;
       isViewer = true;
     } else {
-      const baseUrl = process.env.NEXTAUTH_URL || "https://app.papermark.com";
+      const baseUrl = process.env.NEXTAUTH_URL || "https://rooms.neuracells.com";
       downloadUrl = `${baseUrl}/datarooms/${dataroomId}/documents`;
     }
 

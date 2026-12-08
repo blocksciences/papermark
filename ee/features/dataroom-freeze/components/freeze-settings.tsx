@@ -275,7 +275,7 @@ export default function FreezeSettings({
                   {isRetrying ? "Retrying..." : "Retry archive generation"}
                 </Button>
                 <a
-                  href="mailto:support@papermark.io?subject=Freeze%20archive%20failed"
+                  href="mailto:support@neura.io?subject=Freeze%20archive%20failed"
                   className="text-sm text-muted-foreground underline underline-offset-2 hover:text-foreground"
                 >
                   Contact support

@@ -1,10 +1,10 @@
 // Clean-room repair written by Kai for the data-room fork (2026-12-02).
-// The published Papermark repo imports this module from core code
+// The published Neura repo imports this module from core code
 // (lib/api/documents/validate-external-url.ts, lib/api/usage.ts) but does
 // not ship it, so every route that loads those modules fails at import
 // time. Implemented from the observable call-site contract:
-//   new PapermarkApiError(code, message)  — thrown with positional args,
-//     e.g. new PapermarkApiError("unprocessable_entity", "Invalid URL …")
+//   new NeuraApiError(code, message)  — thrown with positional args,
+//     e.g. new NeuraApiError("unprocessable_entity", "Invalid URL …")
 //   ErrorCode                             — type-only, the error-code
 //     label recorded on API usage-log events (null on success).
 
@@ -32,15 +32,15 @@ const STATUS_BY_CODE: Record<string, number> = {
   internal_server_error: 500,
 };
 
-export class PapermarkApiError extends Error {
+export class NeuraApiError extends Error {
   readonly code: ErrorCode;
   readonly status: number;
 
   constructor(code: ErrorCode, message: string) {
     super(message);
-    this.name = "PapermarkApiError";
+    this.name = "NeuraApiError";
     this.code = code;
     this.status = STATUS_BY_CODE[code] ?? 500;
-    Object.setPrototypeOf(this, PapermarkApiError.prototype);
+    Object.setPrototypeOf(this, NeuraApiError.prototype);
   }
 }

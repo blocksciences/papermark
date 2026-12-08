@@ -36,9 +36,9 @@ export function ProBannerSection({
   return (
     <div className="pb-5">
       <LinkItem
-        title="Secured by Papermark badge"
-        tooltipContent="Display 'Secured by Papermark' branding on your shared documents"
-        link="https://www.papermark.com/help/article/remove-papermark-branding"
+        title="Secured by Neura badge"
+        tooltipContent="Display 'Secured by Neura' branding on your shared documents"
+        link="https://rooms.neuracells.com/help/article/remove-neura-branding"
         enabled={enabled}
         action={handleShowBanner}
         isAllowed={isAllowed}

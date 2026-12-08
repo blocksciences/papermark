@@ -6,7 +6,7 @@ import { useParams } from "next/navigation";
 
 import { useState } from "react";
 
-import PapermarkLogo from "@/public/_static/papermark-logo.svg";
+import NeuraLogo from "@/public/_static/neura-logo.svg";
 import { signIn } from "next-auth/react";
 import { toast } from "sonner";
 
@@ -35,12 +35,12 @@ export default function Register() {
       </div>
       <div className="z-10 mx-5 mt-[calc(20vh)] h-fit w-full max-w-md overflow-hidden rounded-sm border border-border bg-gray-50 dark:bg-gray-900 sm:mx-0 sm:shadow-xl">
         <div className="flex flex-col items-center justify-center space-y-3 px-4 py-6 pt-8 text-center sm:px-16">
-          <Link href="https://www.papermark.com" target="_blank">
+          <Link href="https://rooms.neuracells.com" target="_blank">
             <Image
-              src={PapermarkLogo}
+              src={NeuraLogo}
               width={119}
               height={32}
-              alt="Papermark Logo"
+              alt="Neura Logo"
             />
           </Link>
           <h3 className="text-2xl font-medium text-foreground">

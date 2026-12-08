@@ -17,7 +17,7 @@ const stripeOld = new Stripe(
   {
     apiVersion: STRIPE_API_VERSION,
     appInfo: {
-      name: "Papermark.io",
+      name: "Neura.io",
       version: "0.1.0",
     },
     typescript: true,
@@ -29,7 +29,7 @@ const stripeNew = new Stripe(
   {
     apiVersion: STRIPE_API_VERSION,
     appInfo: {
-      name: "Papermark.io",
+      name: "Neura.io",
       version: "0.1.0",
     },
     typescript: true,
@@ -57,7 +57,7 @@ export async function cancelSubscription(
     return await stripe.subscriptions.update(subscriptionId, {
       cancel_at_period_end: true,
       cancellation_details: {
-        comment: "Customer deleted their Papermark instance.",
+        comment: "Customer deleted their Neura instance.",
       },
     });
   } catch (error) {

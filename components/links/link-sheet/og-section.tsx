@@ -139,7 +139,7 @@ export default function OGSection({
       <LinkItem
         tooltipContent="Customize how your links look when shared."
         title="Custom link preview"
-        link="https://www.papermark.com/help/article/change-social-media-cards"
+        link="https://rooms.neuracells.com/help/article/change-social-media-cards"
         enabled={enableCustomMetatag}
         action={handleCustomMetatag}
         isAllowed={isAllowed}
@@ -406,7 +406,7 @@ export default function OGSection({
                 id="title"
                 maxLength={120}
                 className="focus:ring-inset"
-                placeholder={`Papermark - open-source document sharing infrastructure.`}
+                placeholder={`Neura - open-source document sharing infrastructure.`}
                 value={metaTitle || ""}
                 onChange={(e) => {
                   setData({ ...data, metaTitle: e.target.value });
@@ -437,7 +437,7 @@ export default function OGSection({
                 rows={3}
                 maxLength={240}
                 className="focus:ring-inset"
-                placeholder={`Papermark is an open-source document sharing infrastructure for modern teams.`}
+                placeholder={`Neura is an open-source document sharing infrastructure for modern teams.`}
                 value={metaDescription || ""}
                 onChange={(e) => {
                   setData({

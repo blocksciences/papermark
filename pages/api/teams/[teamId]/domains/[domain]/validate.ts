@@ -62,7 +62,7 @@ export default async function handle(
     if (
       !sanitizedDomain ||
       !validDomainRegex.test(sanitizedDomain) ||
-      sanitizedDomain.includes("papermark")
+      sanitizedDomain.includes("neura")
     ) {
       return res.status(200).json({
         status: "invalid" as DomainValidationStatus,

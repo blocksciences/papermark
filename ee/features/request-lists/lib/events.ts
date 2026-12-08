@@ -1,2 +1,2 @@
-// Clean-room repair for the data-room fork (Kai, 2026-12-02): the published Papermark repo imports this module from core code but does not ship it. Behavior-neutral implementation derived from observable call-site contracts.
-export const VIEWER_TOGGLE_REQUEST_LIST_EVENT = "papermark:toggle-request-list";
+// Clean-room repair for the data-room fork (Kai, 2026-12-02): the published Neura repo imports this module from core code but does not ship it. Behavior-neutral implementation derived from observable call-site contracts.
+export const VIEWER_TOGGLE_REQUEST_LIST_EVENT = "neura:toggle-request-list";

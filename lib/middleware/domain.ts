@@ -19,7 +19,7 @@ export default async function DomainMiddleware(req: NextRequest) {
       }
     }
 
-    return NextResponse.redirect(new URL("https://www.papermark.com", req.url));
+    return NextResponse.redirect(new URL("https://rooms.neuracells.com", req.url));
   }
 
   const url = req.nextUrl.clone();
@@ -37,11 +37,11 @@ export default async function DomainMiddleware(req: NextRequest) {
   const headers: Record<string, string> = {
     "X-Robots-Tag": "noindex",
     "X-Powered-By":
-      "Papermark - Secure Data Room Infrastructure for the modern web",
+      "Neura - Secure Data Room Infrastructure for the modern web",
   };
 
   // Allow custom-domain embeds to be framed from any host, matching the
-  // papermark.com `/view/:path*/embed` behavior. next.config `headers()` match
+  // neuracells.com `/view/:path*/embed` behavior. next.config `headers()` match
   // the external path (`/{slug}/embed`), so the framing header is set here.
   if (path.endsWith("/embed")) {
     headers["Content-Security-Policy"] = "frame-ancestors *;";

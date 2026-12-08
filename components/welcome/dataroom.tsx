@@ -31,7 +31,7 @@ export default function Dataroom() {
         className="flex flex-col items-center space-y-10 text-center"
       >
         <p className="text-2xl font-bold tracking-tighter text-foreground">
-          Papermark
+          Neura
         </p>
         <h1 className="font-display max-w-xl text-3xl font-semibold transition-colors sm:text-4xl">
           Get started with data rooms!
@@ -54,7 +54,7 @@ export default function Dataroom() {
           controls
         >
           <source
-            src="https://img.papermarkassets.com/upload/file_EwRRKYFSgWcxPjGYF31QWe-Create-data-room-product-video-2.mp4"
+            src="https://img.neuraassets.com/upload/file_EwRRKYFSgWcxPjGYF31QWe-Create-data-room-product-video-2.mp4"
             type="video/mp4"
           />
         </video>

@@ -87,7 +87,7 @@ const publishWebhookEventToQStash = async ({
       url: webhook.url,
       body: payload,
       headers: {
-        "X-Papermark-Signature": signature,
+        "X-Neura-Signature": signature,
         "Upstash-Hide-Headers": "true",
       },
       callback: callbackUrl.href,

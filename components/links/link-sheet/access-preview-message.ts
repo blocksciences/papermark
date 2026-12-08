@@ -4,8 +4,8 @@
  * (`pages/custom_fields_ppreview_demo.tsx`). Kept dependency-free so neither
  * side pulls the other's bundle in.
  */
-export const ACCESS_PREVIEW_MESSAGE = "papermark:access-preview" as const;
-export const ACCESS_PREVIEW_READY = "papermark:access-preview-ready" as const;
+export const ACCESS_PREVIEW_MESSAGE = "neura:access-preview" as const;
+export const ACCESS_PREVIEW_READY = "neura:access-preview-ready" as const;
 
 export type AccessPreviewField = {
   type: string;

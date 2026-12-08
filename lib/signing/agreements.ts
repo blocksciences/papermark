@@ -30,14 +30,14 @@ export const buildAgreementSigningExternalId = (
   teamId: string,
   agreementId: string,
 ) => {
-  return `papermark:team:${teamId}:agreement:${agreementId}`;
+  return `neura:team:${teamId}:agreement:${agreementId}`;
 };
 
 export const buildAgreementResponseSigningExternalId = (
   teamId: string,
   agreementResponseId: string,
 ) => {
-  return `papermark:team:${teamId}:agreement-response:${agreementResponseId}`;
+  return `neura:team:${teamId}:agreement-response:${agreementResponseId}`;
 };
 
 export const isSigningAgreement = ({
@@ -373,10 +373,10 @@ export const deleteSigningTemplateDirectLink = async ({
   return { template, directLink };
 };
 
-const DEFAULT_SIGNING_FOLDER_NAME = "Papermark";
+const DEFAULT_SIGNING_FOLDER_NAME = "Neura";
 
 const buildTeamSigningFolderTag = (teamId: string) =>
-  `papermark:team:${teamId}`;
+  `neura:team:${teamId}`;
 
 export const buildTeamSigningFolderName = ({
   name,
@@ -1042,7 +1042,7 @@ export const getSigningAgreementCreateData = ({
       name: trimmedName,
       content:
         content?.trim() ||
-        `Embedded signing flow for ${trimmedName}. This agreement is managed in Papermark.`,
+        `Embedded signing flow for ${trimmedName}. This agreement is managed in Neura.`,
       contentType,
       signingProvider: "DOCUMENSO",
       requireName,

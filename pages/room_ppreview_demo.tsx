@@ -37,7 +37,7 @@ import {
   createViewerSurfaceTheme,
 } from "@/components/view/viewer/viewer-surface-theme";
 
-const DEFAULT_BANNER_IMAGE = "/_static/papermark-banner.png";
+const DEFAULT_BANNER_IMAGE = "/_static/neura-banner.png";
 
 const DATAROOM_NAV_PAGE_FRAME =
   "mx-auto w-full px-3 md:px-6 lg:px-8 xl:px-14";
@@ -329,7 +329,7 @@ export default function ViewPage({ i18n }: ViewerI18nPageProps) {
             alt="Logo"
           />
         );
-      case "papermark":
+      case "neura":
         return (
           <div
             className={cn(
@@ -377,7 +377,7 @@ export default function ViewPage({ i18n }: ViewerI18nPageProps) {
             />
           ),
         };
-      case "papermark":
+      case "neura":
         return {
           ...overlapping,
           chip: (

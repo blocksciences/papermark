@@ -49,7 +49,7 @@ export const sendEmail = async ({
 
   // Self-hosted (DDAT data room): every fallback sender lives on the
   // deployment's own Resend-verified domain. Upstream's hardcoded
-  // papermark.com senders are rejected by our Resend account
+  // neuracells.com senders are rejected by our Resend account
   // ("domain is not verified"), which silently killed login-code mail.
   const fromAddress = from ?? "Data Room <invitations@ddatcorp.com>";
 
@@ -59,7 +59,7 @@ export const sendEmail = async ({
         from: fromAddress,
         to: test ? "delivered@resend.dev" : to,
         cc: cc,
-        replyTo: marketing ? "marc@papermark.com" : replyTo,
+        replyTo: marketing ? "marc@neuracells.com" : replyTo,
         subject,
         react,
         scheduledAt,

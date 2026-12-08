@@ -5,7 +5,7 @@ export const MAX_HTML_DOCUMENT_BYTES = 3 * 1024 * 1024;
 export const HTML_DOCUMENT_FETCH_TIMEOUT_MS = 10_000;
 
 // Must not include `allow-same-origin`: combined with `allow-scripts` the
-// document could remove its own sandbox and reach Papermark's origin.
+// document could remove its own sandbox and reach Neura's origin.
 export const HTML_DOCUMENT_IFRAME_SANDBOX = "allow-scripts allow-popups";
 
 export type HtmlDocumentRiskReport = {

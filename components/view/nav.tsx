@@ -41,7 +41,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 
-import PapermarkSparkle from "../shared/icons/papermark-sparkle";
+import NeuraSparkle from "../shared/icons/neura-sparkle";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -153,15 +153,15 @@ export default function Nav({
             alt="Logo"
           />
         );
-      case "papermark":
+      case "neura":
         return (
           <Link
-            href={`https://www.papermark.com?utm_campaign=navbar&utm_medium=navbar&utm_source=papermark-${linkId}`}
+            href={`https://rooms.neuracells.com?utm_campaign=navbar&utm_medium=navbar&utm_source=neura-${linkId}`}
             target="_blank"
             className="text-2xl font-bold tracking-tighter"
             style={{ color: navColorPalette.textColor }}
           >
-            Papermark
+            Neura
           </Link>
         );
       case "none":

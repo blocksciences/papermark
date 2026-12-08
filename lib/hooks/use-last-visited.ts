@@ -3,10 +3,10 @@ import { useRouter } from "next/router";
 import { useEffect, useRef, useState } from "react";
 
 // Versioned key so the schema can evolve without colliding with old values.
-const STORAGE_KEY = "papermark:last-visited:v1";
+const STORAGE_KEY = "neura:last-visited:v1";
 // Per-tab session flag: marks that we've already handled "platform entry",
 // so a later manual visit to /dashboard does not bounce the user away.
-const ENTRY_FLAG_KEY = "papermark:entry-handled";
+const ENTRY_FLAG_KEY = "neura:entry-handled";
 // Ignore stale destinations so users are not teleported to something they
 // opened weeks ago.
 const MAX_AGE_MS = 1000 * 60 * 60 * 24 * 30; // 30 days

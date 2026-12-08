@@ -25,8 +25,8 @@ export default function DataroomDigestNotification({
     { documentName: "Document C" },
   ],
   senderEmail,
-  url = "https://app.papermark.com/datarooms/123",
-  preferencesUrl = "https://app.papermark.com/notification-preferences?token=abc",
+  url = "https://rooms.neuracells.com/datarooms/123",
+  preferencesUrl = "https://rooms.neuracells.com/notification-preferences?token=abc",
   frequency = "daily",
 }: {
   dataroomName: string;
@@ -54,7 +54,7 @@ export default function DataroomDigestNotification({
         <Body className="mx-auto my-auto bg-white font-sans">
           <Container className="mx-auto my-10 w-[465px] p-5">
             <Text className="mb-8 mt-4 text-center text-2xl font-normal">
-              <span className="font-bold tracking-tighter">Papermark</span>
+              <span className="font-bold tracking-tighter">Neura</span>
             </Text>
             <Text className="font-semibold mb-8 mt-4 text-center text-xl">
               {`${count} new document${count !== 1 ? "s" : ""} in ${dataroomName}`}
@@ -87,12 +87,12 @@ export default function DataroomDigestNotification({
               or copy and paste this URL into your browser: <br />
               {url}
             </Text>
-            <Text className="text-sm text-gray-400">Papermark</Text>
+            <Text className="text-sm text-gray-400">Neura</Text>
 
             <Hr />
             <Section className="text-gray-400">
               <Text className="text-xs">
-                © {new Date().getFullYear()} Papermark, Inc. All rights
+                © {new Date().getFullYear()} Neura, Inc. All rights
                 reserved.
               </Text>
               <Text className="text-xs">
@@ -106,7 +106,7 @@ export default function DataroomDigestNotification({
                 ) : null}
                 because you viewed the dataroom{" "}
                 <span className="font-semibold">{dataroomName}</span> on
-                Papermark. If you have any feedback or questions about this
+                Neura. If you have any feedback or questions about this
                 email, simply reply to it.{" "}
                 <a
                   href={preferencesUrl}

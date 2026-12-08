@@ -105,7 +105,7 @@ export default function NdaAgreements() {
                   content="How to require NDA agreement before viewing documents?"
                   key="nda-help"
                   linkText="Learn more"
-                  link="https://www.papermark.com/help/article/require-nda-to-view"
+                  link="https://rooms.neuracells.com/help/article/require-nda-to-view"
                 >
                   <CircleHelpIcon className="h-4 w-4 text-gray-400" />
                 </BadgeTooltip>

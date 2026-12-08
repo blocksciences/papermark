@@ -1,4 +1,4 @@
-// Clean-room repair for the data-room fork: the published Papermark repo
+// Clean-room repair for the data-room fork: the published Neura repo
 // imports this module from core code but does not ship it. Original
 // implementation derived from the observable call-site contract in
 // pages/api/teams/[teamId]/datarooms/[id]/branding.ts: persist the

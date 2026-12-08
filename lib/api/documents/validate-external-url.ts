@@ -1,7 +1,7 @@
 import { get } from "@vercel/edge-config";
 import { parsePageId } from "notion-utils";
 
-import { PapermarkApiError } from "@/lib/api/errors";
+import { NeuraApiError } from "@/lib/api/errors";
 import { isTrustedTeam } from "@/lib/edge-config/trusted-teams";
 import notion from "@/lib/notion";
 import { getNotionPageIdFromSlug } from "@/lib/notion/utils";
@@ -64,7 +64,7 @@ export async function validateExternalDocumentUrl({
         url: describeUrlForLog(key),
         cause: causeForLog(error),
       });
-      throw new PapermarkApiError(
+      throw new NeuraApiError(
         "unprocessable_entity",
         "This Notion page isn't publically available.",
       );
@@ -106,7 +106,7 @@ export async function validateExternalDocumentUrl({
         url: describeUrlForLog(key),
         cause: causeForLog(error),
       });
-      throw new PapermarkApiError(
+      throw new NeuraApiError(
         "unprocessable_entity",
         "Invalid URL format for link document.",
       );

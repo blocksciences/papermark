@@ -26,7 +26,7 @@ export default function NameSection({
     if (disableEditName) {
       return;
     }
-    const storedName = window.localStorage.getItem("papermark.name");
+    const storedName = window.localStorage.getItem("neura.name");
     if (storedName) {
       setData((prevData) => ({
         ...prevData,
@@ -37,7 +37,7 @@ export default function NameSection({
 
   const handleNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const newName = e.target.value;
-    window.localStorage.setItem("papermark.name", newName);
+    window.localStorage.setItem("neura.name", newName);
     setData({ ...data, name: newName });
   };
 

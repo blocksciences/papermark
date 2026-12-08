@@ -1,4 +1,4 @@
-// Clean-room repair for the data-room fork: the published Papermark repo
+// Clean-room repair for the data-room fork: the published Neura repo
 // imports this module from EE webhook code but does not ship it. Minimal
 // original implementation derived from the observable call-site contract
 // in ee/stripe/webhooks/checkout-session-completed.ts, which schedules the

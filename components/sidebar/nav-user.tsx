@@ -167,8 +167,8 @@ export function NavUser() {
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   onClick={() => {
-                    navigator.clipboard.writeText("support@papermark.com");
-                    toast.success("support@papermark.com copied to clipboard");
+                    navigator.clipboard.writeText("support@neuracells.com");
+                    toast.success("support@neuracells.com copied to clipboard");
                   }}
                 >
                   <MailIcon />

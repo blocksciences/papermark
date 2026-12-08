@@ -230,7 +230,7 @@ export function getExtensionFromContentType(
  *  - If `name` already ends with a plausible extension (1-8 alphanumeric
  *    characters after a final dot), it is returned unchanged.
  *  - Otherwise we append the extension derived from `contentType` first
- *    (most accurate) and fall back to `type` (Papermark's internal type
+ *    (most accurate) and fall back to `type` (Neura's internal type
  *    column, e.g. "pdf", "sheet", "image").
  *  - Returns the original name if no extension can be derived.
  */
@@ -253,7 +253,7 @@ export function ensureFileExtension({
     ? getExtensionFromContentType(contentType)
     : null;
 
-  // `type` is the Papermark-internal short type. Most values are generic
+  // `type` is the Neura-internal short type. Most values are generic
   // buckets ("sheet", "image", "docs", "slides", "video", "map", "email",
   // "cad", "other") or non-file kinds ("notion", "link") that must NOT be
   // appended as a fake extension. Only fall back to `type` when it is on a

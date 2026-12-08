@@ -37,7 +37,7 @@ export default function IndexFileSection({
       <LinkItem
         title="Index file generation"
         enabled={enabled}
-        link="https://www.papermark.com/help/article/link-settings"
+        link="https://rooms.neuracells.com/help/article/link-settings"
         action={handleEnableIndexFile}
         isAllowed={isAllowed}
         requiredPlan="data rooms plus"

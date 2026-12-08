@@ -185,8 +185,8 @@ export default async function handler(
 
       let { domain, slug, ...linkData } = linkDomainData;
 
-      // set domain and slug to null if the domain is papermark.com
-      if (domain && domain === "papermark.com") {
+      // set domain and slug to null if the domain is neuracells.com
+      if (domain && domain === "neuracells.com") {
         domain = null;
         slug = null;
       }

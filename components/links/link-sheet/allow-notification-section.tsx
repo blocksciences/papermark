@@ -33,7 +33,7 @@ export default function AllowNotificationSection({
     <div className={cn(className)}>
       <LinkItem
         title={title}
-        link="https://www.papermark.com/help/article/link-settings"
+        link="https://rooms.neuracells.com/help/article/link-settings"
         enabled={enabled}
         action={handleEnableNotification}
         tooltipContent="Get notified via email when someone views your content."

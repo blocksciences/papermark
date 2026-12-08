@@ -118,7 +118,7 @@ export default function DenyListSection({
           title="Block specified viewers"
           tooltipContent="Prevent certain users from accessing the content. Enter blocked emails or domains."
           enabled={enabled}
-          link="https://www.papermark.com/help/article/block-list"
+          link="https://rooms.neuracells.com/help/article/block-list"
           action={handleEnableDenyList}
           isAllowed={isAllowed}
           requiredPlan="business"
@@ -141,7 +141,7 @@ export default function DenyListSection({
               className="focus:ring-inset"
               rows={5}
               placeholder={`Enter blocked emails/domains separated by comma, semicolon, or new line, e.g.
-marc@papermark.com
+marc@neuracells.com
 @example.org`}
               value={denyListInput}
               onChange={handleDenyListChange}

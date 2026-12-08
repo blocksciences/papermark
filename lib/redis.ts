@@ -25,6 +25,6 @@ export const ratelimit = (
     redis: redis,
     limiter: Ratelimit.slidingWindow(requests, seconds),
     analytics: true,
-    prefix: "papermark",
+    prefix: "neura",
   });
 };

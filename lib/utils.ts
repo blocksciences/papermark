@@ -449,8 +449,8 @@ export const calculateDaysLeft = (accountCreationDate: Date): number => {
 };
 
 export function constructMetadata({
-  title = "Papermark | The Open Source DocSend Alternative",
-  description = "Papermark is an open-source document sharing alternative to DocSend with built-in engagement analytics and 100% white-labeling.",
+  title = "Neura | The Open Source DocSend Alternative",
+  description = "Neura is an open-source document sharing alternative to DocSend with built-in engagement analytics and 100% white-labeling.",
   image = "https://rooms.neuracells.com/_static/meta-image.png",
   favicon = "/favicon.ico",
   noIndex = false,
@@ -478,7 +478,7 @@ export function constructMetadata({
       title,
       description,
       images: [image],
-      creator: "@papermarkio",
+      creator: "@neuracompute",
     },
     favicon,
     ...(noIndex && {

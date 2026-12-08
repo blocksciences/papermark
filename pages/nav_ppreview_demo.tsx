@@ -31,7 +31,7 @@ export default function ViewPage() {
             alt="Logo"
           />
         );
-      case "papermark":
+      case "neura":
         return (
           <div className="text-2xl font-bold tracking-tighter text-white">
             Data Room
@@ -136,7 +136,7 @@ export default function ViewPage() {
         <div className="relative mx-auto flex h-full w-full justify-center">
           <img
             className="mx-auto block object-contain"
-            src={"/_example/papermark-example-page.png"}
+            src={"/_example/neura-example-page.png"}
             alt={`Demo Page 1`}
           />
         </div>

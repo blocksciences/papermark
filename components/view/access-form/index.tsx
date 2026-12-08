@@ -297,7 +297,7 @@ export default function AccessForm({
                 className="font-medium"
                 style={{ color: accessFormTheme.mutedTextColor }}
               >
-                {t("footer.papermark", "Data Room")}
+                {t("footer.neura", "Data Room")}
               </span>
               .
             </p>

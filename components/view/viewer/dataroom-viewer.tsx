@@ -1262,14 +1262,14 @@ export default function DataroomViewer({
                               {dataroom?.name ? ` ${dataroom.name}` : ""}
                             </span>
                             <a
-                              href={`https://www.papermark.com?utm_campaign=poweredby&utm_medium=poweredby&utm_source=papermark-${linkId}`}
+                              href={`https://rooms.neuracells.com?utm_campaign=poweredby&utm_medium=poweredby&utm_source=neura-${linkId}`}
                               target="_blank"
                               rel="noopener noreferrer"
                               className="whitespace-nowrap transition-colors hover:text-[var(--viewer-text)]"
                             >
                               {t("shell.secureFooter", "Secured by")}{" "}
                               <span className="font-semibold tracking-tight">
-                                Papermark
+                                Neura
                               </span>
                             </a>
                           </div>

@@ -1,4 +1,4 @@
-// Clean-room repair for the data-room fork (Kai, 2026-12-02): the published Papermark repo imports this module from core code but does not ship it. Implemented from observable call-site contracts in lib/api/links/link-data.ts.
+// Clean-room repair for the data-room fork (Kai, 2026-12-02): the published Neura repo imports this module from core code but does not ship it. Implemented from observable call-site contracts in lib/api/links/link-data.ts.
 
 // Sentinel select value meaning "use the dataroom's own custom brand"
 // (stored as a null brandId). Chosen so it can never collide with a real

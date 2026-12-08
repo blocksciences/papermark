@@ -314,7 +314,7 @@ export function YearlyRecapModal({
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
-        a.download = `papermark-wrapped-${stats?.year || 2025}.png`;
+        a.download = `neura-wrapped-${stats?.year || 2025}.png`;
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
@@ -339,9 +339,9 @@ export function YearlyRecapModal({
 · ${stats?.totalViews?.toLocaleString()} views
 · ${countriesCount} countries
 
-My Papermark Wrapped ${stats?.year}!
+My Neura Wrapped ${stats?.year}!
 
-#PapermarkWrapped https://www.papermark.com/`;
+#NeuraWrapped https://rooms.neuracells.com/`;
   };
 
   const handleShareLinkedIn = async () => {
@@ -351,7 +351,7 @@ My Papermark Wrapped ${stats?.year}!
     });
     const text = getShareText();
     window.open(
-      `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent("https://www.papermark.com/")}&summary=${encodeURIComponent(text)}`,
+      `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent("https://rooms.neuracells.com/")}&summary=${encodeURIComponent(text)}`,
       "_blank",
     );
   };
@@ -458,13 +458,13 @@ My Papermark Wrapped ${stats?.year}!
                   <div className="mt-4 text-center sm:mt-6">
                     <div className="inline-flex items-center gap-2">
                       <span className="text-base font-bold text-gray-900 sm:text-lg">
-                        Papermark
+                        Neura
                       </span>
                       <span className="text-base font-black text-gray-900 sm:text-lg">
                         WRAPPED
                       </span>
                     </div>
-                    <p className="mt-1 text-xs text-gray-500">papermark.com</p>
+                    <p className="mt-1 text-xs text-gray-500">neuracells.com</p>
                   </div>
                 </div>
               );
@@ -475,8 +475,8 @@ My Papermark Wrapped ${stats?.year}!
           <p className="mb-4 px-4 text-center text-xs text-muted-foreground sm:px-6 sm:text-sm">
             Share your stats and receive{" "}
             <span className="font-semibold text-orange-600">$50</span> in
-            credits on your papermark account, please send confirmation to{" "}
-            <span className="font-medium">support@papermark.com</span> and
+            credits on your neura account, please send confirmation to{" "}
+            <span className="font-medium">support@neuracells.com</span> and
             include screenshot or link to your post.
           </p>
 
@@ -628,7 +628,7 @@ function IntroSlide({
     <div className="relative flex min-h-[350px] flex-col items-center justify-center text-center sm:min-h-[520px]">
       <h1 className="relative z-10 mb-4 text-balance text-3xl font-semibold text-foreground sm:text-6xl">
         Your {stats.year} with{" "}
-        <span className="text-orange-500">Papermark</span>
+        <span className="text-orange-500">Neura</span>
       </h1>
       <p className="relative z-10 mb-10 max-w-xl px-2 text-xs text-gray-500 sm:mb-14 sm:px-0 sm:text-sm">
         This review is personalised to your platform usage and contains your
@@ -736,7 +736,7 @@ function ViewsStatsSlide({ stats }: { stats: YearlyRecapStats }) {
     <div className="flex min-h-[350px] flex-col items-center justify-center sm:min-h-[520px]">
       {/* Header from left */}
       <h2 className="mb-6 text-balance text-center text-xl font-bold text-foreground duration-700 animate-in slide-in-from-left-8 sm:mb-8 sm:text-3xl">
-        Your {stats.year} activity on Papermark
+        Your {stats.year} activity on Neura
       </h2>
 
       {/* Cards from right */}
@@ -854,7 +854,7 @@ function ShareOfferSlide({ stats }: { stats: YearlyRecapStats }) {
   return (
     <div className="flex min-h-[350px] flex-col items-center justify-center text-center sm:min-h-[520px]">
       <h2 className="mb-4 text-balance text-xl font-bold text-foreground sm:mb-6 sm:text-3xl">
-        Share your stats or experience with Papermark
+        Share your stats or experience with Neura
       </h2>
 
       <div className="duration-1000 animate-in zoom-in-50">
@@ -864,9 +864,9 @@ function ShareOfferSlide({ stats }: { stats: YearlyRecapStats }) {
       </div>
 
       <p className="mt-6 max-w-sm text-balance px-2 text-xs text-muted-foreground sm:mt-8 sm:max-w-none sm:px-0 sm:text-sm">
-        You will receive $50 in credits on your papermark account, please send
+        You will receive $50 in credits on your neura account, please send
         confirmation to{" "}
-        <span className="font-medium">support@papermark.com</span> and include
+        <span className="font-medium">support@neuracells.com</span> and include
         screenshot or link to your post.
       </p>
     </div>

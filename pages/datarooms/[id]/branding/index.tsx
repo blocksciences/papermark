@@ -75,7 +75,7 @@ import { BadgeTooltip } from "@/components/ui/tooltip";
 import { UpgradeButton } from "@/components/ui/upgrade-button";
 import { DataroomBannerMedia } from "@/components/view/dataroom/dataroom-banner-media";
 
-const DEFAULT_BANNER_IMAGE = "/_static/papermark-banner.png";
+const DEFAULT_BANNER_IMAGE = "/_static/neura-banner.png";
 
 type BrandEditorSnapshot = {
   brandColor: string;
@@ -952,7 +952,7 @@ export default function DataroomBrandPage() {
                   linkText="Click here"
                   content="How to customize data room branding?"
                   key="branding"
-                  link="https://www.papermark.com/help/article/dataroom-branding"
+                  link="https://rooms.neuracells.com/help/article/dataroom-branding"
                 >
                   <CircleHelpIcon className="inline-block h-4 w-4 shrink-0 align-text-bottom text-muted-foreground hover:text-foreground" />
                 </BadgeTooltip>
@@ -1222,7 +1222,7 @@ export default function DataroomBrandPage() {
                               </Label>
                               <p className="text-xs text-muted-foreground">
                                 {isCustomBrand || hasInheritedEdits
-                                  ? "Visitors see no logo at all, not even the Papermark logo."
+                                  ? "Visitors see no logo at all, not even the Neura logo."
                                   : "This setting comes from the selected team brand."}
                               </p>
                             </div>

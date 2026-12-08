@@ -43,7 +43,7 @@ export const config = {
 };
 
 const MAX_WEBHOOK_FILE_BYTES = 100 * 1024 * 1024;
-const API_DOCS_URL = "https://www.papermark.com/docs/api";
+const API_DOCS_URL = "https://rooms.neuracells.com/docs/api";
 const LEGACY_API_NOTICE =
   `This endpoint is deprecated; use the v1 API: ${API_DOCS_URL}`;
 
@@ -149,7 +149,7 @@ export default async function incomingWebhookHandler(
 ) {
   res.setHeader("Deprecation", "true");
   res.setHeader("Link", `<${API_DOCS_URL}>; rel="successor-version"`);
-  res.setHeader("X-Papermark-API-Notice", LEGACY_API_NOTICE);
+  res.setHeader("X-Neura-API-Notice", LEGACY_API_NOTICE);
 
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method not allowed" });

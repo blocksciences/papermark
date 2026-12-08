@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import { motion } from "motion/react";
 
-import PapermarkLogo from "@/public/_static/papermark-logo.svg";
+import NeuraLogo from "@/public/_static/neura-logo.svg";
 
 import { Button } from "@/components/ui/button";
 
@@ -168,20 +168,20 @@ export default function NotificationPreferencesPage({
   return (
     <>
       <Head>
-        <title>Notification Preferences | Papermark</title>
+        <title>Notification Preferences | Neura</title>
       </Head>
       <div className="flex min-h-screen flex-col bg-gray-50">
         <header className="px-6 py-5">
           <a
-            href="https://www.papermark.com"
+            href="https://rooms.neuracells.com"
             target="_blank"
             rel="noopener noreferrer"
           >
             <Image
-              src={PapermarkLogo}
+              src={NeuraLogo}
               width={119}
               height={32}
-              alt="Papermark"
+              alt="Neura"
             />
           </a>
         </header>

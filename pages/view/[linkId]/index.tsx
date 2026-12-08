@@ -139,7 +139,7 @@ export const getStaticProps = async (context: GetStaticPropsContext) => {
             metaTitle: publicMeta.metaTitle,
             metaDescription: publicMeta.metaDescription,
             metaImage: publicMeta.metaImage,
-            metaUrl: `https://www.papermark.com/view/${linkId}`,
+            metaUrl: `https://rooms.neuracells.com/view/${linkId}`,
             metaFavicon: publicMeta.metaFavicon,
           },
           showPoweredByBanner: false,
@@ -233,7 +233,7 @@ export const getStaticProps = async (context: GetStaticPropsContext) => {
             metaDescription: publicMeta.metaDescription,
             metaImage: publicMeta.metaImage,
             metaFavicon: publicMeta.metaFavicon,
-            metaUrl: `https://www.papermark.com/view/${linkId}`,
+            metaUrl: `https://rooms.neuracells.com/view/${linkId}`,
           },
           showPoweredByBanner: link.showBanner || teamPlan === "free",
           showAccountCreationSlide: link.showBanner || teamPlan === "free",
@@ -315,7 +315,7 @@ export const getStaticProps = async (context: GetStaticPropsContext) => {
             metaDescription: publicMeta.metaDescription,
             metaImage: publicMeta.metaImage,
             metaFavicon: publicMeta.metaFavicon,
-            metaUrl: `https://www.papermark.com/view/${linkId}`,
+            metaUrl: `https://rooms.neuracells.com/view/${linkId}`,
           },
           showPoweredByBanner: false,
           showAccountCreationSlide: false,
@@ -371,7 +371,7 @@ function ViewPageInner({
     const cookieToken =
       Cookies.get("pm_vft") ||
       Cookies.get(`pm_drs_flag_${router.query.linkId}`);
-    const storedEmail = window.localStorage.getItem("papermark.email");
+    const storedEmail = window.localStorage.getItem("neura.email");
     if (cookieToken) {
       setStoredToken(cookieToken);
       if (storedEmail) {

@@ -134,7 +134,7 @@ function downloadTemplate() {
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
-  link.setAttribute("download", "papermark-bulk-links-template.csv");
+  link.setAttribute("download", "neura-bulk-links-template.csv");
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
@@ -445,7 +445,7 @@ export function BulkImportLinksModal({
     a.href = url;
     const baseName = fileName
       ? fileName.replace(/\.[^.]+$/, "")
-      : "papermark-bulk-links";
+      : "neura-bulk-links";
     const stamp = new Date().toISOString().replace(/[:.]/g, "-");
     a.setAttribute("download", `${baseName}-results-${stamp}.csv`);
     document.body.appendChild(a);

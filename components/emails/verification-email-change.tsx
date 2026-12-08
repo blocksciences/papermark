@@ -23,7 +23,7 @@ interface ConfirmEmailChangeProps {
 export function ConfirmEmailChange({
   email = "email@example.com",
   newEmail = "new@example.com",
-  confirmUrl = "https://www.papermark.com",
+  confirmUrl = "https://rooms.neuracells.com",
 }: ConfirmEmailChangeProps) {
   return (
     <Html>
@@ -33,14 +33,14 @@ export function ConfirmEmailChange({
           <Container className="mx-auto my-10 max-w-[500px] rounded border border-solid border-gray-200 px-10 py-5">
             <Section>
               <Text className="mx-0 mb-8 mt-4 p-0 text-center text-2xl font-normal">
-                <span className="font-bold tracking-tighter">Papermark</span>
+                <span className="font-bold tracking-tighter">Neura</span>
               </Text>
               <Heading className="mx-0 my-7 p-0 text-center text-xl font-semibold text-black">
                 Confirm your email address change
               </Heading>
             </Section>
             <Text className="text-sm leading-6 text-black">
-              An email address change was requested for Papermark. Follow the
+              An email address change was requested for Neura. Follow the
               link below to confirm the update from <strong>{email}</strong> to{" "}
               <strong>{newEmail}</strong>.
             </Text>

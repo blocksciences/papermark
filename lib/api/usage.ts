@@ -56,7 +56,7 @@ function sanitizeLabel(
 /**
  * Derive the calling client and its version/host from the identification
  * headers the CLI and MCP servers send. Falls back to `api` for raw HTTP
- * callers that send no `x-papermark-client`.
+ * callers that send no `x-neura-client`.
  */
 export function readClientIdentity(req: NextRequest): {
   client: string;
@@ -64,13 +64,13 @@ export function readClientIdentity(req: NextRequest): {
   client_host: string | null;
 } {
   return {
-    client: sanitizeLabel(req.headers.get("x-papermark-client")) ?? "api",
+    client: sanitizeLabel(req.headers.get("x-neura-client")) ?? "api",
     client_version: sanitizeLabel(
-      req.headers.get("x-papermark-client-version"),
+      req.headers.get("x-neura-client-version"),
       32,
     ),
     client_host:
-      req.headers.get("x-papermark-client-host")?.trim().slice(0, 120) || null,
+      req.headers.get("x-neura-client-host")?.trim().slice(0, 120) || null,
   };
 }
 

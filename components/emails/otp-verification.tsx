@@ -18,7 +18,7 @@ export default function OtpEmailVerification({
   email = "test@example.co",
   code = "123456",
   isDataroom = false,
-  logo = { kind: "papermark" },
+  logo = { kind: "neura" },
 }: {
   email: string;
   code: string;
@@ -34,7 +34,7 @@ export default function OtpEmailVerification({
             <Img src={logo.src} alt="Logo" width="120" height="36" />
           </Section>
         );
-      case "papermark":
+      case "neura":
         return (
           <Section className="mt-8">
             <Text className="text-2xl font-bold tracking-tighter">

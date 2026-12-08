@@ -94,7 +94,7 @@ export default function DataroomParticipantsPage() {
               linkText="Learn more"
               content="Track who has accessed your data room."
               key="participants"
-              link="https://www.papermark.com/help/article/viewer-analytics"
+              link="https://rooms.neuracells.com/help/article/viewer-analytics"
             >
               <CircleHelpIcon className="h-4 w-4 shrink-0 text-muted-foreground hover:text-foreground" />
             </BadgeTooltip>

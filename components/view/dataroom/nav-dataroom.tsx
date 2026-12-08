@@ -32,7 +32,7 @@ import {
 } from "./dataroom-trailing-actions";
 import { ViewerDownloadProgressModal } from "./viewer-download-progress-modal";
 
-const DEFAULT_BANNER_IMAGE = "/_static/papermark-banner.png";
+const DEFAULT_BANNER_IMAGE = "/_static/neura-banner.png";
 
 /** Matches dataroom viewer main column padding so headers align with the
  *  document area below (see dataroom-viewer.tsx main content padding). */
@@ -325,10 +325,10 @@ export default function DataroomNav({
             alt="Logo"
           />
         );
-      case "papermark":
+      case "neura":
         return (
           <Link
-            href={`https://www.papermark.com?utm_campaign=navbar&utm_medium=navbar&utm_source=papermark-${linkId}`}
+            href={`https://rooms.neuracells.com?utm_campaign=navbar&utm_medium=navbar&utm_source=neura-${linkId}`}
             target="_blank"
             className={cn(
               "text-2xl font-bold tracking-tighter",
@@ -337,7 +337,7 @@ export default function DataroomNav({
                 : "text-white",
             )}
           >
-            Papermark
+            Neura
           </Link>
         );
       case "none":
@@ -441,8 +441,8 @@ export default function DataroomNav({
     switch (resolvedBrandLogo.kind) {
       case "custom":
         return resolvedBrandLogo.src;
-      case "papermark":
-        return "/_static/papermark-p.svg";
+      case "neura":
+        return "/_static/neura-p.svg";
       case "none":
         return null;
       default: {

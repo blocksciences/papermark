@@ -102,11 +102,11 @@ export default async function handle(
         return res.status(422).json("Invalid domain");
       }
 
-      // Check if domain contains papermark
-      if (sanitizedDomain.toLowerCase().includes("papermark")) {
+      // Check if domain contains neura
+      if (sanitizedDomain.toLowerCase().includes("neura")) {
         return res
           .status(400)
-          .json({ message: "Domain cannot contain 'papermark'" });
+          .json({ message: "Domain cannot contain 'neura'" });
       }
 
       // Check if domain already exists

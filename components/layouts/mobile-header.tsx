@@ -56,7 +56,7 @@ export function MobileHeader() {
             href="/dashboard"
             className="text-xl font-bold tracking-tighter text-foreground"
           >
-            Papermark
+            Neura
           </Link>
         )}
 
@@ -126,8 +126,8 @@ export function MobileHeader() {
             <DropdownMenuGroup>
               <DropdownMenuItem
                 onClick={() => {
-                  navigator.clipboard.writeText("support@papermark.com");
-                  toast.success("support@papermark.com copied to clipboard");
+                  navigator.clipboard.writeText("support@neuracells.com");
+                  toast.success("support@neuracells.com copied to clipboard");
                 }}
               >
                 <MailIcon className="mr-2 h-4 w-4" />

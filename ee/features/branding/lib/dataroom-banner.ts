@@ -1,4 +1,4 @@
-// Clean-room repair for the data-room fork (Kai, 2026-12-02): the published Papermark repo imports this module from core code but does not ship it. Behavior-neutral implementation derived from observable call-site contracts.
+// Clean-room repair for the data-room fork (Kai, 2026-12-02): the published Neura repo imports this module from core code but does not ship it. Behavior-neutral implementation derived from observable call-site contracts.
 export type DataroomBannerKind = "none" | "image" | "video" | "youtube";
 export type ClassifiedDataroomBanner = { kind: DataroomBannerKind; src: string | null; youtubeId?: string };
 export function classifyDataroomBanner(src?: string | null): ClassifiedDataroomBanner {

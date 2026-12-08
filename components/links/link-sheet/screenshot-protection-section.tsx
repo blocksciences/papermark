@@ -41,7 +41,7 @@ export default function ScreenshotProtectionSection({
       <LinkItem
         title="Screenshot protection"
         tooltipContent="Prevent users from taking screenshots of your content. Limited on mobile devices."
-        link="https://www.papermark.com/screenshot-protection"
+        link="https://rooms.neuracells.com/screenshot-protection"
         enabled={enabled}
         action={handleEnableScreenshotProtection}
         isAllowed={isAllowed}

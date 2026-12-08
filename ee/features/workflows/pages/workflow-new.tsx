@@ -29,7 +29,7 @@ export default function NewWorkflowPage() {
 
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
-  const [domain, setDomain] = useState<string>("papermark.com");
+  const [domain, setDomain] = useState<string>("neuracells.com");
   const [slug, setSlug] = useState("");
   const [isLoading, setIsLoading] = useState(false);
 
@@ -46,7 +46,7 @@ export default function NewWorkflowPage() {
       return;
     }
 
-    if (domain !== "papermark.com" && !slug.trim()) {
+    if (domain !== "neuracells.com" && !slug.trim()) {
       toast.error("Entry link slug is required for custom domains");
       return;
     }
@@ -62,8 +62,8 @@ export default function NewWorkflowPage() {
         body: JSON.stringify({
           name: name.trim(),
           description: description.trim() || undefined,
-          domain: domain === "papermark.com" ? undefined : domain,
-          slug: domain === "papermark.com" ? undefined : slug.trim(),
+          domain: domain === "neuracells.com" ? undefined : domain,
+          slug: domain === "neuracells.com" ? undefined : slug.trim(),
         }),
       });
 
@@ -133,10 +133,10 @@ export default function NewWorkflowPage() {
                 <Label htmlFor="domain">Domain</Label>
                 <Select value={domain} onValueChange={setDomain}>
                   <SelectTrigger id="domain">
-                    <SelectValue placeholder="papermark.com (default)" />
+                    <SelectValue placeholder="neuracells.com (default)" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="papermark.com">papermark.com</SelectItem>
+                    <SelectItem value="neuracells.com">neuracells.com</SelectItem>
                     {domains?.map((d) => (
                       <SelectItem key={d.id} value={d.slug}>
                         {d.slug}
@@ -146,7 +146,7 @@ export default function NewWorkflowPage() {
                 </Select>
               </div>
 
-              {domain !== "papermark.com" && (
+              {domain !== "neuracells.com" && (
                 <>
                   <div className="space-y-2">
                     <Label htmlFor="slug">Slug *</Label>
@@ -170,9 +170,9 @@ export default function NewWorkflowPage() {
                 </>
               )}
 
-              {domain === "papermark.com" && (
+              {domain === "neuracells.com" && (
                 <p className="text-xs text-muted-foreground">
-                  Entry URL will be generated automatically (e.g., papermark.com/view/clxxx...)
+                  Entry URL will be generated automatically (e.g., neuracells.com/view/clxxx...)
                 </p>
               )}
             </div>
